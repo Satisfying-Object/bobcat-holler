@@ -189,17 +189,23 @@ On a flat network with no firewall between them, no port configuration is needed
 
 ## Installation
 
-Either route below ends with a restart of Home Assistant. Then follow [Setup](#setup) to add the integration and enroll it on the panel.
+When you have installed it, follow [Setup](#setup) to add the integration and enroll it on the panel.
 
 ### From the Marketplace (recommended)
 
 Home Assistant 2026.11 and newer has a built-in **Marketplace** (Settings, Marketplace), which also offers the updates when a new release is published.
 
-1. Open **Settings, Marketplace** and search for **Bobcat Holler**.
+Bobcat Holler is waiting to be listed in the Marketplace's catalog. Until then, add it from its link. The first time, the Marketplace asks you to connect GitHub; the connection only reads public information.
 
-2. Click the result to open it, then click **Install**.
+1. Open **Settings, Marketplace** and, in the upper-right corner, select **Add from link**.
 
-3. Restart Home Assistant.
+2. Under **GitHub link**, enter `Satisfying-Object/bobcat-holler` and select **Add**.
+
+3. Select **Bobcat Holler** in the list to open its page, select **Install**, and confirm with **Install**.
+
+4. If the integration's setup page does not open by itself, restart Home Assistant.
+
+Once the catalog lists Bobcat Holler, the Marketplace treats it as a regular catalog entry; you don't have to do anything.
 
 ### Manually
 
