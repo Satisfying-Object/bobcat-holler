@@ -1,0 +1,520 @@
+{
+  "config": {
+    "flow_title": "Alarm panel ({host})",
+    "step": {
+      "user": {
+        "title": "Connect to your alarm panel",
+        "description": "First put the panel into keypad enrollment mode: at the panel open Tools (second page of the home screen), enter the Master User Code, select Keypad and leave it waiting for a new keypad. Then choose Scan to let Home Assistant look for the panel on your network, or enter its IP address yourself (for another network, or when Home Assistant runs in a container without host networking).\n\nIt is most reliable if the panel always keeps the same address: set a static IP on the panel, or a DHCP reservation for it on your router. If the address changes anyway, Home Assistant can often find the panel's new address by itself when it can see your network's DHCP traffic; if it does not, update the address with Reconfigure.",
+        "menu_options": {
+          "scan": "Scan for the panel",
+          "manual": "Enter the IP address manually"
+        }
+      },
+      "manual": {
+        "title": "Enter the panel's IP address",
+        "description": "Make sure the panel is waiting for a new keypad (Tools, Master User Code, Keypad), then enter its address.",
+        "data": {
+          "host": "IP address"
+        },
+        "data_description": {
+          "host": "The panel's IPv4 address, for example 192.168.1.50."
+        }
+      },
+      "scan_network": {
+        "title": "Which network is the panel on?",
+        "description": "Home Assistant is connected to more than one network. Choose this computer's address on the network the panel is on.",
+        "data": {
+          "interface": "This computer's address"
+        },
+        "data_description": {
+          "interface": "The search for the panel goes out on this network."
+        }
+      },
+      "scan_failed": {
+        "title": "No panel found",
+        "description": "No panel answered. Make sure it is waiting for a new keypad (Tools, Master User Code, Keypad) and is on the same network as Home Assistant, then scan again, or enter its IP address.",
+        "menu_options": {
+          "scan": "Scan again",
+          "manual": "Enter the IP address manually"
+        }
+      },
+      "select_panel": {
+        "title": "Choose your alarm panel",
+        "description": "These panels are waiting for a new keypad. Choose the one to add, then select Submit.",
+        "data": {
+          "panel": "Panel"
+        },
+        "data_description": {
+          "panel": "The IP address of the panel."
+        }
+      },
+      "enroll": {
+        "title": "Add Home Assistant as a keypad",
+        "description": "Home Assistant has to be registered on the panel ({host}) as a new keypad. At the panel, open Tools (second page of the home screen), enter the Master User Code, select Keypad, and leave it waiting for a new keypad. Then select Submit here."
+      },
+      "code": {
+        "title": "Enter your user code",
+        "description": "Enter a 4-digit user code of the panel. It is checked with the panel, then stored encrypted so that automations can arm and disarm without asking. Use the Master code or a regular user code that you create for Home Assistant. Do NOT use the Duress code (it silently alerts the monitoring station on every use), and do not use the Babysitter or Installer code (they cannot disarm a system armed any other way).",
+        "data": {
+          "code": "User code"
+        },
+        "data_description": {
+          "code": "Exactly 4 digits."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to the alarm panel",
+        "description": "Home Assistant can no longer use its keypad entry or the stored code. Choose what to fix.",
+        "menu_options": {
+          "reauth_code": "Enter the user code again",
+          "reauth_enroll": "Enroll again (the keypad entry was removed from the panel)"
+        }
+      },
+      "reauth_code": {
+        "title": "Enter your user code",
+        "data": {
+          "code": "User code"
+        },
+        "data_description": {
+          "code": "Exactly 4 digits."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the alarm panel",
+        "description": "Change the panel's address, and whether the user code is stored. To store (or replace) the code, enter it below; leave it empty to keep the current one.",
+        "data": {
+          "host": "IP address",
+          "code": "User code",
+          "store_code": "Store the user code"
+        },
+        "data_description": {
+          "host": "The panel's IPv4 address, for example 192.168.1.50.",
+          "code": "Only needed to change the stored code.",
+          "store_code": "Turn this off to type the code for each action instead. The stored code and its encryption key are deleted, and bypass switches and the clear button are not offered. Turn it on to store a code (a new key is created)."
+        }
+      },
+      "storage": {
+        "title": "Alarm code",
+        "description": "Disarming, bypassing zones and clearing alarms need a user code. Store it (encrypted, with its own key) so automations and dashboards work without asking, or choose to type it each time: then neither the code nor a key is kept. You can change this later with Reconfigure.",
+        "menu_options": {
+          "code": "Store the code (best for automations)",
+          "no_code": "Ask me for the code each time"
+        }
+      }
+    },
+    "progress": {
+      "enroll": "Waiting for the panel to accept Home Assistant as a new keypad. Keep the panel's keypad enrollment screen open.",
+      "scan": "Looking for panels that are waiting for a new keypad. This takes a few seconds once a panel answers; keep the panel's keypad enrollment screen open."
+    },
+    "error": {
+      "invalid_host": "That is not a valid IPv4 address.",
+      "cannot_connect": "Could not connect to the panel.",
+      "enroll_timeout": "The panel did not answer. Make sure it is waiting for a new keypad, then try again.",
+      "no_answer": "The panel did not answer. If the keypad entry was removed from the panel, choose to enroll again.",
+      "invalid_code": "The panel rejected that code.",
+      "invalid_code_format": "The code must be exactly 4 digits.",
+      "unknown": "Unexpected error, see the log for details.",
+      "code_required": "Enter a code to store, or turn off \"Store the user code\".",
+      "no_network": "Home Assistant has no usable network address to search from. Enter the panel's IP address instead."
+    },
+    "abort": {
+      "already_configured": "This panel or keypad is already configured.",
+      "cancelled": "Setup was cancelled.",
+      "reauth_successful": "Reconnected to the panel.",
+      "reconfigure_successful": "The panel was reconfigured.",
+      "address_updated": "The panel's address was updated automatically.",
+      "no_devices_found": "No configured panel matches that device.",
+      "cannot_connect": "Could not connect to the panel at its new address.",
+      "panel_still_reachable": "A device claimed the panel's address, but the panel still answers at its current address, so nothing was changed."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not connect to the alarm panel at {host}."
+    },
+    "no_answer": {
+      "message": "The alarm panel at {host} is reachable but did not answer. If the keypad entry for Home Assistant was removed from the panel, enroll again."
+    },
+    "code_unreadable": {
+      "message": "The stored alarm code cannot be read (the encryption key was lost or replaced). Enter the code again."
+    },
+    "command_failed": {
+      "message": "The panel did not carry out the command."
+    },
+    "connection_lost": {
+      "message": "The alarm panel is not connected."
+    },
+    "invalid_code": {
+      "message": "The panel rejected the stored alarm code. Open the integration and enter the current code."
+    },
+    "not_ready": {
+      "message": "The panel is not ready to arm ({mode}): a zone is open or faulted. Close it first."
+    },
+    "already_armed": {
+      "message": "The panel is already armed. Disarm it before arming {mode}."
+    },
+    "arm_failed": {
+      "message": "The panel did not arm ({mode}). Check it for open zones or trouble."
+    },
+    "disarm_failed": {
+      "message": "The panel did not disarm. Check the stored code and the panel."
+    },
+    "not_bypassable": {
+      "message": "This zone cannot be bypassed (smoke, heat, carbon monoxide and panic zones never can)."
+    },
+    "bypass_while_armed": {
+      "message": "The panel is armed. Disarm it before changing bypasses."
+    },
+    "bypass_failed": {
+      "message": "The panel did not change the bypass of that zone. Check the stored code and the panel."
+    },
+    "clear_bypasses_failed": {
+      "message": "The panel did not clear the bypasses. Check the stored code and the panel."
+    },
+    "code_required": {
+      "message": "This needs the alarm code and none is stored. Enter it on the alarm panel's keypad when you disarm or arm, or pass it to the action."
+    },
+    "not_a_panel_entity": {
+      "message": "{entity_id} is not an entity of this integration."
+    },
+    "not_a_zone_entity": {
+      "message": "{entity_id} does not belong to a zone."
+    },
+    "clear_alarm_while_armed": {
+      "message": "The panel is armed. Disarm it to silence an alarm."
+    },
+    "clear_alarm_failed": {
+      "message": "The panel did not clear the alarm. Check the stored code and the panel."
+    },
+    "not_in_exit_delay": {
+      "message": "The exit delay is not running. Restart is only possible while the panel counts down after arming."
+    },
+    "restart_not_allowed": {
+      "message": "The panel's Restart Exit Time option is off, so it does not allow restarting the exit delay."
+    },
+    "already_restarted": {
+      "message": "The exit delay was already restarted. The panel allows one restart per arming."
+    },
+    "restart_failed": {
+      "message": "The panel did not restart the exit delay."
+    },
+    "panic_failed": {
+      "message": "The panel did not show a panic alarm. Check the panel."
+    },
+    "too_many_attempts": {
+      "message": "Too many wrong codes. Typed codes are refused for about {minutes} minute(s)."
+    }
+  },
+  "issues": {
+    "keypad_removed": {
+      "title": "Home Assistant was removed from the alarm panel",
+      "description": "The alarm panel at {host} is reachable but no longer answers Home Assistant, which usually means its keypad entry was deleted on the panel. Open the integration and choose to enroll again."
+    },
+    "low_battery_bypassed": {
+      "title": "A zone has a low battery",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Restore this zone?",
+            "description": "{zone} reports a low battery. Home Assistant bypasses it whenever the panel is disarmed, so it is not monitored while the panel is armed. Replace the battery; the bypass is removed once the sensor reports a good battery.\n\nChoose Submit once the battery has been replaced. Home Assistant stops bypassing the zone. If the sensor still reports a weak battery, it is bypassed again within seconds."
+          }
+        },
+        "abort": {
+          "not_available": "The panel is not connected, or no code is stored, so the zone cannot be restored now.",
+          "failed": "The panel did not accept the change. Check the stored code and the panel, then try again."
+        }
+      }
+    },
+    "life_safety_low_battery": {
+      "title": "A life-safety sensor has a low battery",
+      "description": "{zone} belongs to a sensor that protects life (fire, smoke, heat, carbon monoxide, medical or panic), or shares a transmitter with one, and it reports a low battery. It is never bypassed. Replace the battery soon: until you do, the detector's protection may not be reliable."
+    },
+    "auto_stay_converted": {
+      "title": "Away was armed as Stay",
+      "description": "The panel was armed Away, but nobody opened an exit door during the exit delay, so the panel's Auto Stay Arming option changed it to Stay. The interior sensors are NOT armed. This notice goes away when the panel is disarmed or armed again. To get Away with nobody leaving, turn Auto Stay Arming off in the panel's installer programming, or let an exit door open during the exit delay (see the README)."
+    },
+    "rf_sniffer_left_on": {
+      "title": "The panel's RF Sniffer Test has been running for a long time",
+      "description": "The panel has been in its RF Sniffer Test mode for more than 15 minutes. This mode never ends by itself, and while a test mode runs the panel may not protect its fire and panic zones. Leave it at the panel: enter Off and a code to exit. This notice goes away by itself when the panel leaves the test."
+    },
+    "code_lockout": {
+      "title": "Too many wrong alarm codes",
+      "description": "Several wrong codes were sent to the alarm panel through Home Assistant, so typed codes are refused for a few minutes. If that was not you, someone with access to Home Assistant may be guessing the code: check who can use its actions and change the code on the panel."
+    },
+    "low_battery_not_bypassed": {
+      "title": "{zone} has a low battery (not bypassed)",
+      "description": "The sensor of {zone} reports a low battery. Because it is not an interior zone (it is a door, a window or another sensor that may guard a way in), it is not bypassed automatically (see the integration's options). Replace the battery soon: a weak sensor can miss an opening or give false alarms."
+    },
+    "panel_moved": {
+      "title": "The alarm panel's address changed",
+      "description": "Home Assistant followed the panel from {old} to {new} because a device with the panel's hardware address showed up there and the old address stopped answering. If you did not change anything on your network, check that nothing else is pretending to be the panel."
+    },
+    "delete_keypad_on_panel": {
+      "title": "Delete Home Assistant's keypad from the alarm panel",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Keypad deleted?",
+            "description": "The integration was deleted, but the panel still lists Home Assistant as a keypad, which uses one of its four keypad slots. At the panel ({host}) open Tools, enter the Master User Code, select Keypad, find the entry whose ID ends in {keypad_id}, and Delete it. Do this now that the integration is gone: while Home Assistant was still connected and the panel's Keypad screen was open, the panel would enroll it again.\n\nSelect Submit once you have deleted the entry on the panel; this notice then goes away."
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bobcat Holler options",
+        "description": "Choose what happens to a zone's entities when the zone is deleted on the panel, and whether an interior wireless sensor that reports a low battery is bypassed automatically (it is then not monitored while the panel is armed).",
+        "data": {
+          "auto_remove_deleted_zones": "Remove entities of deleted zones",
+          "auto_bypass_low_battery": "Bypass zones that report a low battery",
+          "allow_panic_buttons": "Allow panic buttons",
+          "auto_bypass_perimeter": "Also bypass perimeter and entry zones",
+          "motion_hold": "Motion hold (seconds)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "When on, a zone that disappears from the panel is removed from Home Assistant together with its device.",
+          "auto_bypass_low_battery": "When on, an interior wireless sensor (one the panel treats as Interior Follower or Interior With Delay, such as a motion sensor inside the house) that reports a low battery is bypassed as soon as the panel is disarmed, and again after every disarm until the battery is replaced. The panel ignores bypasses while armed, so a sensor that reports it in the middle of the night is bypassed at the next disarm. The downside: a bypassed zone is not monitored while the panel is armed. Doors and windows are only bypassed with the option below; fire, carbon monoxide, panic and 24-hour zones never are. Needs the stored code, so it is not offered when you enter the code each time.",
+          "allow_panic_buttons": "When on, three buttons (Fire, Medical, Police) are created, each disabled until you enable it. Pressing one raises a REAL alarm: the sirens sound and the panel reports it to the monitoring company. Clear it with the Clear alarms and tamper button or by disarming. Keep this off unless you need it.",
+          "auto_bypass_perimeter": "Only with the option above. By default only interior zones (Interior Follower or Interior With Delay, such as a motion sensor inside the house) are bypassed for a low battery. When this is on, every other zone that can be bypassed is bypassed too: doors, windows and any sensor set to a perimeter or entry response, motion sensors included. Be careful: a low-battery report is a radio message that someone nearby could fake, and a zone bypassed this way may be a way in that is unprotected while the panel is armed.",
+          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want."
+        }
+      },
+      "init_no_code": {
+        "title": "Bobcat Holler options",
+        "description": "Choose what happens to a zone's entities when the zone is deleted on the panel. Bypassing low-battery zones automatically is not offered: it needs the stored user code, and you currently enter the code each time.",
+        "data": {
+          "auto_remove_deleted_zones": "Remove entities of deleted zones",
+          "allow_panic_buttons": "Allow panic buttons",
+          "motion_hold": "Motion hold (seconds)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "When on, a zone that disappears from the panel is removed from Home Assistant together with its device.",
+          "allow_panic_buttons": "When on, three buttons (Fire, Medical, Police) are created, each disabled until you enable it. Pressing one raises a REAL alarm: the sirens sound and the panel reports it to the monitoring company. Clear it with the Clear alarms and tamper button or by disarming. Keep this off unless you need it.",
+          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "panel_ac_power": {
+        "name": "AC power"
+      },
+      "panel_battery": {
+        "name": "Backup battery low"
+      },
+      "panel_tamper": {
+        "name": "Case tamper"
+      },
+      "panel_rf_jam": {
+        "name": "Radio jamming"
+      },
+      "panel_phone_line": {
+        "name": "Phone line cut"
+      },
+      "panel_comm_failure": {
+        "name": "Communication failure"
+      },
+      "panel_trouble": {
+        "name": "Trouble"
+      },
+      "zone_battery": {
+        "name": "Low battery"
+      },
+      "zone_tamper": {
+        "name": "Tamper"
+      },
+      "panel_connected": {
+        "name": "Connected"
+      },
+      "panel_chime_enabled": {
+        "name": "Chime"
+      },
+      "panel_auto_stay": {
+        "name": "Auto stay arming"
+      },
+      "panel_quick_arm": {
+        "name": "Quick arm"
+      },
+      "panel_quick_exit": {
+        "name": "Quick exit"
+      },
+      "panel_restart_exit_time": {
+        "name": "Restart exit time"
+      },
+      "panel_display_exit_time": {
+        "name": "Display exit time"
+      },
+      "panel_display_alarm_cancel": {
+        "name": "Display alarm cancel"
+      },
+      "zone_chime": {
+        "name": "Chime"
+      },
+      "zone_alarm_report": {
+        "name": "Alarm report"
+      },
+      "zone_supervised": {
+        "name": "Supervised"
+      },
+      "zone_reporting": {
+        "name": "Reporting"
+      },
+      "panel_programming": {
+        "name": "Programming mode"
+      },
+      "panel_message_waiting": {
+        "name": "Message waiting"
+      },
+      "panel_remote_programming": {
+        "name": "Remote programming session"
+      },
+      "panel_rf_code_update": {
+        "name": "RF code update"
+      },
+      "zone_occupancy": {
+        "name": "Occupancy"
+      }
+    },
+    "switch": {
+      "zone_bypass": {
+        "name": "Bypass"
+      }
+    },
+    "button": {
+      "clear_bypasses": {
+        "name": "Clear all bypasses"
+      },
+      "clear_alarm": {
+        "name": "Clear alarms and tamper"
+      },
+      "restart_exit": {
+        "name": "Restart exit delay"
+      },
+      "panic_fire": {
+        "name": "Fire panic"
+      },
+      "panic_medical": {
+        "name": "Medical panic"
+      },
+      "panic_police": {
+        "name": "Police panic"
+      }
+    },
+    "sensor": {
+      "panel_ip_address": {
+        "name": "IP address"
+      },
+      "panel_mac_address": {
+        "name": "MAC address"
+      },
+      "panel_keypad_id": {
+        "name": "Keypad ID (last two pairs)"
+      },
+      "zone_number": {
+        "name": "Zone number"
+      },
+      "zone_loop": {
+        "name": "Loop"
+      },
+      "zone_response": {
+        "name": "Response type"
+      },
+      "panel_exit_delay": {
+        "name": "Exit delay"
+      },
+      "panel_entry_delay_1": {
+        "name": "Entry delay 1"
+      },
+      "panel_entry_delay_2": {
+        "name": "Entry delay 2"
+      },
+      "panel_alarm_report_delay": {
+        "name": "Alarm report delay"
+      },
+      "zone_device_type": {
+        "name": "Device type"
+      },
+      "zone_user": {
+        "name": "User number"
+      },
+      "panel_product_id": {
+        "name": "Product ID"
+      }
+    },
+    "event": {
+      "auto_bypass": {
+        "name": "Auto bypass",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bypassed": "Zone bypassed for a low battery"
+            }
+          }
+        }
+      },
+      "monitor_alert": {
+        "name": "Monitor alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "monitor": "Monitor zone active",
+              "monitor_confirm": "Monitor zone confirm",
+              "monitor_clear": "Monitor zone back to normal"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "bypass_zone": {
+      "name": "Bypass zone",
+      "description": "Bypass a zone, or stop bypassing it. The panel must be disarmed, and zones that must always protect (fire, carbon monoxide, panic, 24-hour and silent alarms) cannot be bypassed.",
+      "fields": {
+        "entity_id": {
+          "name": "Zone",
+          "description": "Any entity of the zone (its sensor, bypass switch or diagnostic sensors)."
+        },
+        "bypass": {
+          "name": "Bypass",
+          "description": "Turn on to bypass the zone, off to include it again."
+        },
+        "code": {
+          "name": "Code",
+          "description": "The user code. Needed when no code is stored; if one is stored, this is used instead of it."
+        }
+      }
+    },
+    "clear_bypasses": {
+      "name": "Clear all bypasses",
+      "description": "Stop bypassing every zone, using the panel's own sequence. It refuses to run while the panel is armed.",
+      "fields": {
+        "entity_id": {
+          "name": "Alarm panel",
+          "description": "The panel's alarm control panel entity."
+        },
+        "code": {
+          "name": "Code",
+          "description": "The user code. Needed when no code is stored; if one is stored, this is used instead of it."
+        }
+      }
+    },
+    "clear_alarm": {
+      "name": "Clear alarms and tamper",
+      "description": "Clear what the panel still shows after a disarm: an alarm, an exit error or a sensor's latched cover tamper (its Off sequence). Nothing happens when none is shown, and it refuses to run while the panel is armed.",
+      "fields": {
+        "entity_id": {
+          "name": "Alarm panel",
+          "description": "The panel's alarm control panel entity."
+        },
+        "code": {
+          "name": "Code",
+          "description": "The user code. Needed when no code is stored; if one is stored, this is used instead of it."
+        }
+      }
+    }
+  }
+}

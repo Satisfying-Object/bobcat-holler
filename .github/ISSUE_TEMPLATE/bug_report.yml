@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as expected. For a panel test result, use "Panel report" instead.
+title: "[Bug] <short summary>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. **Use at your own risk** (see DISCLAIMER.md): this controls a security system. If you reproduce something that could raise an alarm, put the panel in test mode first.
+
+        **Never post your alarm code or the whole keypad ID.** The diagnostics download leaves out the code, the keypad ID, the panel's address and the transmitters' serial numbers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Panel model
+      description: The model on the panel's label or in its manual.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version and Product ID
+      description: Both are shown on the Alarm panel device page in Home Assistant (Settings, Devices & services, Bobcat Holler).
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Integration and Home Assistant versions
+      description: For example "0.1.0 and 2026.11.0".
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "Settings, Devices & services, Bobcat Holler, the three-dot menu, **Download diagnostics**. Attach the file or paste its contents."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log (if asked)
+      description: "Add `logger: logs: custom_components.bobcat_holler: debug` to your configuration, reproduce the problem and attach the log. Alarm codes are never written to it, but it shows what the panel sends (zone numbers and states, panel status), so read it before you post it."
+      render: text
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else

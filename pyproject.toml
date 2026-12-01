@@ -1,0 +1,36 @@
+# Developer tooling only.  Home Assistant loads this integration from
+# custom_components/bobcat_holler/; nothing here is needed at runtime and the integration
+# declares no Python requirements of its own (see manifest.json).
+#
+# The point of pinning these is reproducibility: without a config, ruff and mypy each behave
+# according to whichever defaults a contributor's installed version happens to ship, so the
+# same code can pass for one person and fail for another.
+
+[tool.ruff]
+# The code is written to 100 columns.  Two lines exceed it and neither can be reflowed by the
+# formatter (a trailing ``# type: ignore`` pragma, and a long line of prose in a docstring),
+# which is why E501 is deliberately NOT selected below: the formatter owns line width, and a
+# lint error nobody can act on is how a config ends up ignored.
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "E4",   # imports
+    "E7",   # statement style
+    "E9",   # runtime errors
+    "F",    # pyflakes: unused imports, undefined names
+    "W",    # whitespace
+    "I",    # import sorting
+    "UP",   # outdated syntax for the target Python
+    "B",    # bugbear: likely mistakes
+    "SIM",  # simplifiable code
+    "RUF",  # ruff's own rules
+]
+
+[tool.mypy]
+# The integration is fully annotated and passes --strict, so hold it there: this is the setting
+# that catches a value becoming nullable without its callers being told, which is the mistake
+# the type system is actually worth having for here.
+strict = true
+python_version = "3.14"

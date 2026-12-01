@@ -1,0 +1,70 @@
+name: Panel report
+description: Tell us whether Bobcat Holler works with your panel (any result is useful).
+title: "[Panel] <model> <firmware>"
+labels: ["panel-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying it. **Use at your own risk** (see DISCLAIMER.md): this controls a security system. If you test anything that could raise an alarm, put the panel in test mode first.
+
+        **Never post your alarm code or the whole keypad ID.** The diagnostics download leaves out the code, the keypad ID, the panel's address and the transmitters' serial numbers.
+  - type: input
+    id: model
+    attributes:
+      label: Panel model
+      description: The model on the panel's label or in its manual (for example whether it is the standard or the SIA variant).
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version and Product ID
+      description: Both are shown on the Alarm panel device page in Home Assistant (Settings, Devices & services, Bobcat Holler). The Product ID helps build the list of which ID belongs to which panel model.
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: How the panel is on your network
+      options:
+        - Ethernet communication module
+        - WiFi communication module
+        - Something else (describe below)
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Did setup and enrollment work?
+      options:
+        - "Yes"
+        - Partly (describe below)
+        - "No (describe below)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What you tried, and it worked
+      options:
+        - label: Arm Stay and Arm Away, and disarm
+        - label: The zone sensors show the right state
+        - label: Bypass switches
+        - label: The diagnostics (panel settings, problems) look right
+        - label: Remote buttons or other wireless devices
+  - type: textarea
+    id: states
+    attributes:
+      label: Panel states you saw
+      description: "The `panel_state` attribute of the alarm panel for each state you could reach, and for any mode your panel has that is not in the README's table (for example a native Arm Night mode). Arm it from the panel and note what `panel_state` shows."
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "Settings, Devices & services, Bobcat Holler, the three-dot menu, **Download diagnostics**. Attach the file or paste its contents."
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: What did not work, what looked odd, and what you would like to see.

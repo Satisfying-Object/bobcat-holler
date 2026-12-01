@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest something the integration should do. For a bug, use "Bug report"; for a panel test result, use "Panel report".
+title: "[Feature] <short summary>"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the suggestion. This integration controls a security system, so features that arm, disarm, bypass or raise alarms are weighed carefully, and some may not be accepted. **Never post your alarm code or the whole keypad ID.**
+  - type: textarea
+    id: want
+    attributes:
+      label: What you would like
+      description: What should the integration do that it does not do now?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you want it
+      description: What problem it solves or what you would use it for (for example an automation you cannot build today).
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Panel model
+      description: The model on the panel's label or in its manual, if the request depends on it.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: Alternatives you tried, or what the panel itself offers for this.

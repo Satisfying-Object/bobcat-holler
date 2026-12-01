@@ -1,0 +1,520 @@
+{
+  "config": {
+    "flow_title": "Painel de alarme ({host})",
+    "step": {
+      "user": {
+        "title": "Conectar ao painel de alarme",
+        "description": "Primeiro coloque o painel no modo de cadastro de teclado: no painel, abra Ferramentas (segunda página da tela inicial), digite o Código Mestre Usuário, selecione Teclado e deixe-o aguardando um novo teclado. Depois escolha Procurar para que o Home Assistant procure o painel na sua rede, ou informe você mesmo o endereço IP (para outra rede, ou quando o Home Assistant roda em um contêiner sem rede do host).\n\nO mais confiável é que o painel mantenha sempre o mesmo endereço: defina um IP estático no painel ou uma reserva de DHCP no roteador. Se o endereço mudar mesmo assim, o Home Assistant costuma encontrar o novo endereço do painel sozinho quando enxerga o tráfego DHCP da sua rede; se não encontrar, atualize o endereço com Reconfigurar.",
+        "menu_options": {
+          "scan": "Procurar o painel",
+          "manual": "Informar o endereço IP manualmente"
+        }
+      },
+      "manual": {
+        "title": "Informe o endereço IP do painel",
+        "description": "Verifique se o painel está aguardando um novo teclado (Ferramentas, Código Mestre Usuário, Teclado) e informe o endereço dele.",
+        "data": {
+          "host": "Endereço IP"
+        },
+        "data_description": {
+          "host": "O endereço IPv4 do painel, por exemplo 192.168.1.50."
+        }
+      },
+      "scan_network": {
+        "title": "Em qual rede está o painel?",
+        "description": "O Home Assistant está conectado a mais de uma rede. Escolha o endereço deste computador na rede em que o painel está.",
+        "data": {
+          "interface": "Endereço deste computador"
+        },
+        "data_description": {
+          "interface": "A busca pelo painel é feita nesta rede."
+        }
+      },
+      "scan_failed": {
+        "title": "Nenhum painel encontrado",
+        "description": "Nenhum painel respondeu. Verifique se ele está aguardando um novo teclado (Ferramentas, Código Mestre Usuário, Teclado) e se está na mesma rede do Home Assistant; depois procure de novo ou informe o endereço IP.",
+        "menu_options": {
+          "scan": "Procurar novamente",
+          "manual": "Informar o endereço IP manualmente"
+        }
+      },
+      "select_panel": {
+        "title": "Escolha o seu painel de alarme",
+        "description": "Estes painéis estão aguardando um novo teclado. Escolha o que deseja adicionar e selecione Enviar.",
+        "data": {
+          "panel": "Painel"
+        },
+        "data_description": {
+          "panel": "O endereço IP do painel."
+        }
+      },
+      "enroll": {
+        "title": "Adicionar o Home Assistant como teclado",
+        "description": "O Home Assistant precisa ser registrado no painel ({host}) como um novo teclado. No painel, abra Ferramentas (segunda página da tela inicial), digite o Código Mestre Usuário, selecione Teclado e deixe-o aguardando um novo teclado. Depois selecione Enviar aqui."
+      },
+      "code": {
+        "title": "Informe o seu código de usuário",
+        "description": "Informe um código de usuário de 4 dígitos do painel. Ele é verificado no painel e depois guardado criptografado, para que as automações possam armar e desarmar sem perguntar. Use o código mestre ou um código de usuário comum que você crie para o Home Assistant. NÃO use o código de coação (ele alerta em silêncio a central de monitoramento a cada uso), nem o código de babá ou de instalador (não conseguem desarmar um sistema armado de outra forma).",
+        "data": {
+          "code": "Código de usuário"
+        },
+        "data_description": {
+          "code": "Exatamente 4 dígitos."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconectar ao painel de alarme",
+        "description": "O Home Assistant não consegue mais usar a sua entrada de teclado nem o código guardado. Escolha o que corrigir.",
+        "menu_options": {
+          "reauth_code": "Informar o código de usuário novamente",
+          "reauth_enroll": "Cadastrar novamente (a entrada de teclado foi removida do painel)"
+        }
+      },
+      "reauth_code": {
+        "title": "Informe o seu código de usuário",
+        "data": {
+          "code": "Código de usuário"
+        },
+        "data_description": {
+          "code": "Exatamente 4 dígitos."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar o painel de alarme",
+        "description": "Altere o endereço do painel e se o código de usuário é guardado. Para guardar (ou substituir) o código, informe-o abaixo; deixe vazio para manter o atual.",
+        "data": {
+          "host": "Endereço IP",
+          "code": "Código de usuário",
+          "store_code": "Guardar o código de usuário"
+        },
+        "data_description": {
+          "host": "O endereço IPv4 do painel, por exemplo 192.168.1.50.",
+          "code": "Necessário apenas para alterar o código guardado.",
+          "store_code": "Desative para digitar o código a cada ação. O código guardado e a sua chave de criptografia são apagados, e os interruptores de anulação e o botão de limpar deixam de ser oferecidos. Ative para guardar um código (uma nova chave é criada)."
+        }
+      },
+      "storage": {
+        "title": "Código de alarme",
+        "description": "Desarmar, anular zonas e limpar alarmes exigem um código de usuário. Guarde-o (criptografado, com chave própria) para que as automações e os painéis funcionem sem perguntar, ou escolha digitá-lo a cada vez: assim nem o código nem uma chave são mantidos. Você pode mudar isso depois com Reconfigurar.",
+        "menu_options": {
+          "code": "Guardar o código (melhor para automações)",
+          "no_code": "Pedir o código a cada vez"
+        }
+      }
+    },
+    "progress": {
+      "enroll": "Aguardando o painel aceitar o Home Assistant como um novo teclado. Mantenha aberta a tela de cadastro de teclado do painel.",
+      "scan": "Procurando painéis que aguardam um novo teclado. Leva alguns segundos depois que um painel responde; mantenha aberta a tela de cadastro de teclado do painel."
+    },
+    "error": {
+      "invalid_host": "Este não é um endereço IPv4 válido.",
+      "cannot_connect": "Não foi possível conectar ao painel.",
+      "enroll_timeout": "O painel não respondeu. Verifique se ele está aguardando um novo teclado e tente de novo.",
+      "no_answer": "O painel não respondeu. Se a entrada de teclado foi removida do painel, escolha cadastrar novamente.",
+      "invalid_code": "O painel rejeitou esse código.",
+      "invalid_code_format": "O código deve ter exatamente 4 dígitos.",
+      "unknown": "Erro inesperado; veja o registro para mais detalhes.",
+      "code_required": "Informe um código para guardar ou desative \"Guardar o código de usuário\".",
+      "no_network": "O Home Assistant não tem um endereço de rede utilizável para procurar. Informe o endereço IP do painel."
+    },
+    "abort": {
+      "already_configured": "Este painel ou teclado já está configurado.",
+      "cancelled": "A configuração foi cancelada.",
+      "reauth_successful": "Reconectado ao painel.",
+      "reconfigure_successful": "O painel foi reconfigurado.",
+      "address_updated": "O endereço do painel foi atualizado automaticamente.",
+      "no_devices_found": "Nenhum painel configurado corresponde a esse dispositivo.",
+      "cannot_connect": "Não foi possível conectar ao painel no novo endereço.",
+      "panel_still_reachable": "Um dispositivo assumiu o endereço do painel, mas o painel ainda responde no endereço atual; por isso nada foi alterado."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Não foi possível conectar ao painel de alarme em {host}."
+    },
+    "no_answer": {
+      "message": "O painel de alarme em {host} está acessível, mas não respondeu. Se a entrada de teclado do Home Assistant foi removida do painel, cadastre-o novamente."
+    },
+    "code_unreadable": {
+      "message": "O código de alarme guardado não pode ser lido (a chave de criptografia foi perdida ou substituída). Informe o código novamente."
+    },
+    "command_failed": {
+      "message": "O painel não executou o comando."
+    },
+    "connection_lost": {
+      "message": "O painel de alarme não está conectado."
+    },
+    "invalid_code": {
+      "message": "O painel rejeitou o código de alarme guardado. Abra a integração e informe o código atual."
+    },
+    "not_ready": {
+      "message": "O painel não está pronto para armar ({mode}): há uma zona aberta ou com falha. Feche-a primeiro."
+    },
+    "already_armed": {
+      "message": "O painel já está armado. Desarme-o antes de armar {mode}."
+    },
+    "arm_failed": {
+      "message": "O painel não armou ({mode}). Verifique se há zonas abertas ou problemas."
+    },
+    "disarm_failed": {
+      "message": "O painel não desarmou. Verifique o código guardado e o painel."
+    },
+    "not_bypassable": {
+      "message": "Esta zona não pode ser anulada (zonas de fumaça, calor, monóxido de carbono e pânico nunca podem)."
+    },
+    "bypass_while_armed": {
+      "message": "O painel está armado. Desarme-o antes de alterar as anulações."
+    },
+    "bypass_failed": {
+      "message": "O painel não alterou a anulação dessa zona. Verifique o código guardado e o painel."
+    },
+    "clear_bypasses_failed": {
+      "message": "O painel não limpou as anulações. Verifique o código guardado e o painel."
+    },
+    "code_required": {
+      "message": "Isto exige o código de alarme e nenhum está guardado. Digite-o no teclado do painel ao desarmar ou armar, ou passe-o para a ação."
+    },
+    "not_a_panel_entity": {
+      "message": "{entity_id} não é uma entidade desta integração."
+    },
+    "not_a_zone_entity": {
+      "message": "{entity_id} não pertence a uma zona."
+    },
+    "clear_alarm_while_armed": {
+      "message": "O painel está armado. Desarme-o para silenciar um alarme."
+    },
+    "clear_alarm_failed": {
+      "message": "O painel não limpou o alarme. Verifique o código guardado e o painel."
+    },
+    "not_in_exit_delay": {
+      "message": "O atraso de saída não está em andamento. Só é possível reiniciar enquanto o painel faz a contagem regressiva depois de armar."
+    },
+    "restart_not_allowed": {
+      "message": "A opção Reinício do tempo de saída do painel está desativada; por isso ele não permite reiniciar o atraso de saída."
+    },
+    "already_restarted": {
+      "message": "O atraso de saída já foi reiniciado. O painel permite um reinício por armação."
+    },
+    "restart_failed": {
+      "message": "O painel não reiniciou o atraso de saída."
+    },
+    "panic_failed": {
+      "message": "O painel não exibiu um alarme de pânico. Verifique o painel."
+    },
+    "too_many_attempts": {
+      "message": "Muitos códigos errados. Os códigos digitados são recusados por cerca de {minutes} minuto(s)."
+    }
+  },
+  "issues": {
+    "keypad_removed": {
+      "title": "O Home Assistant foi removido do painel de alarme",
+      "description": "O painel de alarme em {host} está acessível, mas não responde mais ao Home Assistant, o que geralmente significa que a sua entrada de teclado foi apagada no painel. Abra a integração e escolha cadastrar novamente."
+    },
+    "low_battery_bypassed": {
+      "title": "Uma zona está com a bateria baixa",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Restaurar esta zona?",
+            "description": "{zone} informa bateria baixa. O Home Assistant a anula sempre que o painel está desarmado; por isso ela não é monitorada enquanto o painel está armado. Troque a bateria; a anulação é removida quando o sensor informar uma bateria boa.\n\nEscolha Enviar depois de trocar a bateria. O Home Assistant deixa de anular a zona. Se o sensor ainda informar bateria fraca, ela é anulada de novo em poucos segundos."
+          }
+        },
+        "abort": {
+          "not_available": "O painel não está conectado ou não há código guardado; por isso a zona não pode ser restaurada agora.",
+          "failed": "O painel não aceitou a alteração. Verifique o código guardado e o painel e tente de novo."
+        }
+      }
+    },
+    "life_safety_low_battery": {
+      "title": "Um sensor de segurança de vida está com a bateria baixa",
+      "description": "{zone} pertence a um sensor que protege vidas (incêndio, fumaça, calor, monóxido de carbono, médica ou pânico), ou divide o transmissor com um, e informa bateria baixa. Ela nunca é anulada. Troque a bateria logo: até lá, a proteção do detector pode não ser confiável."
+    },
+    "auto_stay_converted": {
+      "title": "O Armar Total foi convertido em Armar Parcial",
+      "description": "O painel foi armado em modo Total, mas ninguém abriu uma porta de saída durante o atraso de saída; por isso a opção Armado parcial automático do painel o mudou para Parcial. Os sensores internos NÃO estão armados. Este aviso some quando o painel é desarmado ou armado de novo. Para ter Total sem que ninguém saia, desative o Armado parcial automático na programação do instalador do painel, ou deixe uma porta de saída abrir durante o atraso de saída (veja o README)."
+    },
+    "rf_sniffer_left_on": {
+      "title": "O teste do analisador RF do painel está em andamento há muito tempo",
+      "description": "O painel está no modo de teste do analisador RF há mais de 15 minutos. Este modo nunca termina sozinho e, enquanto um modo de teste está ativo, o painel pode não proteger as zonas de incêndio e de pânico. Saia dele no painel: digite Off e um código. Este aviso some sozinho quando o painel sai do teste."
+    },
+    "code_lockout": {
+      "title": "Muitos códigos de alarme errados",
+      "description": "Vários códigos errados foram enviados ao painel de alarme pelo Home Assistant; por isso os códigos digitados são recusados por alguns minutos. Se não foi você, alguém com acesso ao Home Assistant pode estar tentando adivinhar o código: verifique quem pode usar as suas ações e mude o código no painel."
+    },
+    "low_battery_not_bypassed": {
+      "title": "{zone} está com a bateria baixa (não anulada)",
+      "description": "O sensor de {zone} informa bateria baixa. Como não é uma zona interna (é uma porta, uma janela ou outro sensor que pode guardar uma entrada), ela não é anulada automaticamente (veja as opções da integração). Troque a bateria logo: um sensor fraco pode deixar passar uma abertura ou dar alarmes falsos."
+    },
+    "panel_moved": {
+      "title": "O endereço do painel de alarme mudou",
+      "description": "O Home Assistant seguiu o painel de {old} para {new} porque um dispositivo com o endereço de hardware do painel apareceu ali e o endereço antigo parou de responder. Se você não mudou nada na sua rede, verifique se nada mais está se passando pelo painel."
+    },
+    "delete_keypad_on_panel": {
+      "title": "Exclua o teclado do Home Assistant do painel de alarme",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Teclado excluído?",
+            "description": "A integração foi excluída, mas o painel ainda lista o Home Assistant como um teclado, ocupando uma das suas quatro vagas de teclado. No painel ({host}), abra Ferramentas, digite o Código Mestre Usuário, selecione Teclado, localize a entrada cujo ID termina em {keypad_id} e exclua-a. Faça isso agora que a integração não existe mais: se o Home Assistant ainda estivesse conectado com a tela Teclado do painel aberta, o painel o cadastraria de novo.\n\nEscolha Enviar depois de excluir a entrada no painel; este aviso então some."
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do Bobcat Holler",
+        "description": "Escolha o que acontece com as entidades de uma zona quando ela é excluída no painel, e se um sensor sem fio interno que informa bateria baixa é anulado automaticamente (ele deixa de ser monitorado enquanto o painel está armado).",
+        "data": {
+          "auto_remove_deleted_zones": "Remover as entidades de zonas excluídas",
+          "auto_bypass_low_battery": "Anular zonas que informam bateria baixa",
+          "allow_panic_buttons": "Permitir botões de pânico",
+          "auto_bypass_perimeter": "Anular também zonas de perímetro e de entrada",
+          "motion_hold": "Retenção de movimento (segundos)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Quando ativada, uma zona que desaparece do painel é removida do Home Assistant junto com o seu dispositivo.",
+          "auto_bypass_low_battery": "Quando ativada, um sensor sem fio interno (um que o painel trata como Seguidor interior ou Interior com atraso, como um sensor de movimento dentro da casa) que informa bateria baixa é anulado assim que o painel é desarmado, e de novo a cada desarme até a bateria ser trocada. O painel ignora anulações enquanto está armado; por isso um sensor que informa isso no meio da noite é anulado no desarme seguinte. A desvantagem: uma zona anulada não é monitorada enquanto o painel está armado. Portas e janelas só são anuladas com a opção seguinte; zonas de incêndio, monóxido de carbono, pânico e 24 horas nunca são. Precisa do código guardado; por isso não é oferecida quando você digita o código a cada vez.",
+          "allow_panic_buttons": "Quando ativada, são criados três botões (Incêndio, Médica, Polícia), cada um desativado até você ativá-lo. Apertar um gera um alarme REAL: as sirenes tocam e o painel avisa a central de monitoramento. Limpe-o com o botão Limpar alarmes e violação ou desarmando. Deixe desativada, a menos que precise.",
+          "auto_bypass_perimeter": "Somente com a opção anterior. Por padrão, apenas as zonas internas (Seguidor interior ou Interior com atraso, como um sensor de movimento dentro da casa) são anuladas por bateria baixa. Quando ativada, toda outra zona que possa ser anulada também é: portas, janelas e qualquer sensor com resposta de perímetro ou de entrada, inclusive sensores de movimento. Cuidado: um aviso de bateria baixa é uma mensagem de rádio que alguém por perto poderia falsificar, e uma zona anulada assim pode ser uma entrada desprotegida enquanto o painel está armado.",
+          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser."
+        }
+      },
+      "init_no_code": {
+        "title": "Opções do Bobcat Holler",
+        "description": "Escolha o que acontece com as entidades de uma zona quando ela é excluída no painel. A anulação automática de zonas com bateria baixa não é oferecida: ela precisa do código de usuário guardado, e atualmente você digita o código a cada vez.",
+        "data": {
+          "auto_remove_deleted_zones": "Remover as entidades de zonas excluídas",
+          "allow_panic_buttons": "Permitir botões de pânico",
+          "motion_hold": "Retenção de movimento (segundos)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Quando ativada, uma zona que desaparece do painel é removida do Home Assistant junto com o seu dispositivo.",
+          "allow_panic_buttons": "Quando ativada, são criados três botões (Incêndio, Médica, Polícia), cada um desativado até você ativá-lo. Apertar um gera um alarme REAL: as sirenes tocam e o painel avisa a central de monitoramento. Limpe-o com o botão Limpar alarmes e violação ou desarmando. Deixe desativada, a menos que precise.",
+          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "panel_ac_power": {
+        "name": "Alimentação CA"
+      },
+      "panel_battery": {
+        "name": "Bateria de reserva baixa"
+      },
+      "panel_tamper": {
+        "name": "Violação da tampa"
+      },
+      "panel_rf_jam": {
+        "name": "Interferência de rádio"
+      },
+      "panel_phone_line": {
+        "name": "Linha telefônica cortada"
+      },
+      "panel_comm_failure": {
+        "name": "Falha de comunicação"
+      },
+      "panel_trouble": {
+        "name": "Problema"
+      },
+      "zone_battery": {
+        "name": "Bateria baixa"
+      },
+      "zone_tamper": {
+        "name": "Violação"
+      },
+      "panel_connected": {
+        "name": "Conectado"
+      },
+      "panel_chime_enabled": {
+        "name": "Sino"
+      },
+      "panel_auto_stay": {
+        "name": "Armado parcial automático"
+      },
+      "panel_quick_arm": {
+        "name": "Armar rápido"
+      },
+      "panel_quick_exit": {
+        "name": "Saída rápida"
+      },
+      "panel_restart_exit_time": {
+        "name": "Reinício do tempo de saída"
+      },
+      "panel_display_exit_time": {
+        "name": "Exibir tempo de saída"
+      },
+      "panel_display_alarm_cancel": {
+        "name": "Exibir cancelamento de alarme"
+      },
+      "zone_chime": {
+        "name": "Sino"
+      },
+      "zone_alarm_report": {
+        "name": "Relatório de alarme"
+      },
+      "zone_supervised": {
+        "name": "Supervisionado"
+      },
+      "zone_reporting": {
+        "name": "Comunicando"
+      },
+      "panel_programming": {
+        "name": "Modo de programação"
+      },
+      "panel_message_waiting": {
+        "name": "Mensagem em espera"
+      },
+      "panel_remote_programming": {
+        "name": "Sessão de programação remota"
+      },
+      "panel_rf_code_update": {
+        "name": "Atualização de código RF"
+      },
+      "zone_occupancy": {
+        "name": "Ocupação"
+      }
+    },
+    "switch": {
+      "zone_bypass": {
+        "name": "Anular"
+      }
+    },
+    "button": {
+      "clear_bypasses": {
+        "name": "Limpar todas as anulações"
+      },
+      "clear_alarm": {
+        "name": "Limpar alarmes e violação"
+      },
+      "restart_exit": {
+        "name": "Reiniciar atraso de saída"
+      },
+      "panic_fire": {
+        "name": "Pânico de incêndio"
+      },
+      "panic_medical": {
+        "name": "Pânico médico"
+      },
+      "panic_police": {
+        "name": "Pânico de polícia"
+      }
+    },
+    "sensor": {
+      "panel_ip_address": {
+        "name": "Endereço IP"
+      },
+      "panel_mac_address": {
+        "name": "Endereço MAC"
+      },
+      "panel_keypad_id": {
+        "name": "ID do teclado (dois últimos pares)"
+      },
+      "zone_number": {
+        "name": "Número da zona"
+      },
+      "zone_loop": {
+        "name": "Laço"
+      },
+      "zone_response": {
+        "name": "Tipo de resposta"
+      },
+      "panel_exit_delay": {
+        "name": "Atraso de saída"
+      },
+      "panel_entry_delay_1": {
+        "name": "Atraso de entrada 1"
+      },
+      "panel_entry_delay_2": {
+        "name": "Atraso de entrada 2"
+      },
+      "panel_alarm_report_delay": {
+        "name": "Atraso do relatório de alarme"
+      },
+      "zone_device_type": {
+        "name": "Tipo de aparelho"
+      },
+      "zone_user": {
+        "name": "Número do usuário"
+      },
+      "panel_product_id": {
+        "name": "ID do produto"
+      }
+    },
+    "event": {
+      "auto_bypass": {
+        "name": "Anulação automática",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bypassed": "Zona anulada por bateria baixa"
+            }
+          }
+        }
+      },
+      "monitor_alert": {
+        "name": "Alerta de monitor",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "monitor": "Zona de monitor ativa",
+              "monitor_confirm": "Zona de monitor confirmada",
+              "monitor_clear": "Zona de monitor de volta ao normal"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "bypass_zone": {
+      "name": "Anular zona",
+      "description": "Anula uma zona, ou deixa de anulá-la. O painel precisa estar desarmado, e as zonas que devem sempre proteger (incêndio, monóxido de carbono, pânico, 24 horas e alarmes silenciosos) não podem ser anuladas.",
+      "fields": {
+        "entity_id": {
+          "name": "Zona",
+          "description": "Qualquer entidade da zona (o sensor dela, o interruptor de anulação ou os sensores de diagnóstico)."
+        },
+        "bypass": {
+          "name": "Anular",
+          "description": "Ative para anular a zona, desative para incluí-la de novo."
+        },
+        "code": {
+          "name": "Código",
+          "description": "O código de usuário. Necessário quando nenhum está guardado; se houver um guardado, este é usado no lugar dele."
+        }
+      }
+    },
+    "clear_bypasses": {
+      "name": "Limpar todas as anulações",
+      "description": "Deixa de anular todas as zonas, com a sequência própria do painel. Recusa-se a executar enquanto o painel está armado.",
+      "fields": {
+        "entity_id": {
+          "name": "Painel de alarme",
+          "description": "A entidade de painel de controle de alarme do painel."
+        },
+        "code": {
+          "name": "Código",
+          "description": "O código de usuário. Necessário quando nenhum está guardado; se houver um guardado, este é usado no lugar dele."
+        }
+      }
+    },
+    "clear_alarm": {
+      "name": "Limpar alarmes e violação",
+      "description": "Limpa o que o painel ainda mostra depois de um desarme: um alarme, um erro de saída ou a violação de tampa retida de um sensor (a sequência Off). Nada acontece quando nenhuma é mostrada, e ele se recusa a executar enquanto o painel está armado.",
+      "fields": {
+        "entity_id": {
+          "name": "Painel de alarme",
+          "description": "A entidade de painel de controle de alarme do painel."
+        },
+        "code": {
+          "name": "Código",
+          "description": "O código de usuário. Necessário quando nenhum está guardado; se houver um guardado, este é usado no lugar dele."
+        }
+      }
+    }
+  }
+}

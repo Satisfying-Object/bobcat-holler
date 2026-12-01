@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or discussion
+    url: https://github.com/Satisfying-Object/bobcat-holler/discussions
+    about: Ask how to use the integration, or talk about ideas that are not ready to be a feature request.

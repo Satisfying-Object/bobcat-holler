@@ -1,0 +1,520 @@
+{
+  "config": {
+    "flow_title": "Panel de alarma ({host})",
+    "step": {
+      "user": {
+        "title": "Conectar con el panel de alarma",
+        "description": "Primero ponga el panel en el modo de inscripción de teclado: en el panel abra Herramientas (segunda página de la pantalla de inicio), introduzca el Código de Usuario Maestro, seleccione Teclado y déjelo esperando un teclado nuevo. Después elija Buscar para que Home Assistant busque el panel en su red, o introduzca usted mismo su dirección IP (para otra red, o cuando Home Assistant se ejecuta en un contenedor sin red de host).\n\nLo más fiable es que el panel conserve siempre la misma dirección: configure una IP estática en el panel o una reserva DHCP en su router. Si la dirección cambia de todos modos, Home Assistant suele encontrar la nueva dirección del panel por sí mismo cuando ve el tráfico DHCP de su red; si no lo logra, actualice la dirección con Reconfigurar.",
+        "menu_options": {
+          "scan": "Buscar el panel",
+          "manual": "Introducir la dirección IP manualmente"
+        }
+      },
+      "manual": {
+        "title": "Introduzca la dirección IP del panel",
+        "description": "Compruebe que el panel está esperando un teclado nuevo (Herramientas, Código de Usuario Maestro, Teclado) y después introduzca su dirección.",
+        "data": {
+          "host": "Dirección IP"
+        },
+        "data_description": {
+          "host": "La dirección IPv4 del panel, por ejemplo 192.168.1.50."
+        }
+      },
+      "scan_network": {
+        "title": "¿En qué red está el panel?",
+        "description": "Home Assistant está conectado a más de una red. Elija la dirección de este equipo en la red en la que está el panel.",
+        "data": {
+          "interface": "Dirección de este equipo"
+        },
+        "data_description": {
+          "interface": "La búsqueda del panel se hace en esta red."
+        }
+      },
+      "scan_failed": {
+        "title": "No se encontró ningún panel",
+        "description": "Ningún panel respondió. Compruebe que está esperando un teclado nuevo (Herramientas, Código de Usuario Maestro, Teclado) y que está en la misma red que Home Assistant; después busque de nuevo o introduzca su dirección IP.",
+        "menu_options": {
+          "scan": "Buscar de nuevo",
+          "manual": "Introducir la dirección IP manualmente"
+        }
+      },
+      "select_panel": {
+        "title": "Elija su panel de alarma",
+        "description": "Estos paneles están esperando un teclado nuevo. Elija el que quiere añadir y pulse Enviar.",
+        "data": {
+          "panel": "Panel"
+        },
+        "data_description": {
+          "panel": "La dirección IP del panel."
+        }
+      },
+      "enroll": {
+        "title": "Añadir Home Assistant como teclado",
+        "description": "Home Assistant tiene que registrarse en el panel ({host}) como un teclado nuevo. En el panel abra Herramientas (segunda página de la pantalla de inicio), introduzca el Código de Usuario Maestro, seleccione Teclado y déjelo esperando un teclado nuevo. Después pulse Enviar aquí."
+      },
+      "code": {
+        "title": "Introduzca su código de usuario",
+        "description": "Introduzca un código de usuario de 4 dígitos del panel. Se comprueba con el panel y después se guarda cifrado para que las automatizaciones puedan armar y desarmar sin preguntar. Use el código maestro o un código de usuario normal que cree para Home Assistant. NO use el código de coacción (avisa en silencio a la central receptora cada vez que se usa) ni el código de niñera o el de instalador (no pueden desarmar un sistema armado de otra forma).",
+        "data": {
+          "code": "Código de usuario"
+        },
+        "data_description": {
+          "code": "Exactamente 4 dígitos."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a conectar con el panel de alarma",
+        "description": "Home Assistant ya no puede usar su entrada de teclado ni el código guardado. Elija qué corregir.",
+        "menu_options": {
+          "reauth_code": "Introducir de nuevo el código de usuario",
+          "reauth_enroll": "Inscribir de nuevo (la entrada de teclado se eliminó del panel)"
+        }
+      },
+      "reauth_code": {
+        "title": "Introduzca su código de usuario",
+        "data": {
+          "code": "Código de usuario"
+        },
+        "data_description": {
+          "code": "Exactamente 4 dígitos."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar el panel de alarma",
+        "description": "Cambie la dirección del panel y si se guarda el código de usuario. Para guardar (o reemplazar) el código, introdúzcalo abajo; déjelo vacío para conservar el actual.",
+        "data": {
+          "host": "Dirección IP",
+          "code": "Código de usuario",
+          "store_code": "Guardar el código de usuario"
+        },
+        "data_description": {
+          "host": "La dirección IPv4 del panel, por ejemplo 192.168.1.50.",
+          "code": "Solo es necesario para cambiar el código guardado.",
+          "store_code": "Desactívelo para escribir el código en cada acción. Se eliminan el código guardado y su clave de cifrado, y no se ofrecen los interruptores de derivación ni el botón de borrar. Actívelo para guardar un código (se crea una clave nueva)."
+        }
+      },
+      "storage": {
+        "title": "Código de alarma",
+        "description": "Desarmar, derivar zonas y borrar alarmas necesitan un código de usuario. Guárdelo (cifrado, con su propia clave) para que las automatizaciones y los paneles funcionen sin preguntar, o elija escribirlo cada vez: así no se conserva ni el código ni una clave. Puede cambiarlo más tarde con Reconfigurar.",
+        "menu_options": {
+          "code": "Guardar el código (lo mejor para automatizaciones)",
+          "no_code": "Pedirme el código cada vez"
+        }
+      }
+    },
+    "progress": {
+      "enroll": "Esperando a que el panel acepte Home Assistant como teclado nuevo. Mantenga abierta la pantalla de inscripción de teclado del panel.",
+      "scan": "Buscando paneles que esperan un teclado nuevo. Tarda unos segundos cuando un panel responde; mantenga abierta la pantalla de inscripción de teclado del panel."
+    },
+    "error": {
+      "invalid_host": "Esa no es una dirección IPv4 válida.",
+      "cannot_connect": "No se pudo conectar con el panel.",
+      "enroll_timeout": "El panel no respondió. Compruebe que está esperando un teclado nuevo e inténtelo de nuevo.",
+      "no_answer": "El panel no respondió. Si la entrada de teclado se eliminó del panel, elija inscribir de nuevo.",
+      "invalid_code": "El panel rechazó ese código.",
+      "invalid_code_format": "El código debe tener exactamente 4 dígitos.",
+      "unknown": "Error inesperado; consulte el registro para más detalles.",
+      "code_required": "Introduzca un código para guardarlo o desactive «Guardar el código de usuario».",
+      "no_network": "Home Assistant no tiene una dirección de red utilizable desde la que buscar. Introduzca en su lugar la dirección IP del panel."
+    },
+    "abort": {
+      "already_configured": "Este panel o teclado ya está configurado.",
+      "cancelled": "Se canceló la configuración.",
+      "reauth_successful": "Se volvió a conectar con el panel.",
+      "reconfigure_successful": "Se reconfiguró el panel.",
+      "address_updated": "La dirección del panel se actualizó automáticamente.",
+      "no_devices_found": "Ningún panel configurado coincide con ese dispositivo.",
+      "cannot_connect": "No se pudo conectar con el panel en su nueva dirección.",
+      "panel_still_reachable": "Un dispositivo reclamó la dirección del panel, pero el panel sigue respondiendo en su dirección actual, así que no se cambió nada."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "No se pudo conectar con el panel de alarma en {host}."
+    },
+    "no_answer": {
+      "message": "El panel de alarma en {host} es accesible pero no respondió. Si la entrada de teclado de Home Assistant se eliminó del panel, inscríbalo de nuevo."
+    },
+    "code_unreadable": {
+      "message": "No se puede leer el código de alarma guardado (la clave de cifrado se perdió o se reemplazó). Introduzca el código de nuevo."
+    },
+    "command_failed": {
+      "message": "El panel no ejecutó el comando."
+    },
+    "connection_lost": {
+      "message": "El panel de alarma no está conectado."
+    },
+    "invalid_code": {
+      "message": "El panel rechazó el código de alarma guardado. Abra la integración e introduzca el código actual."
+    },
+    "not_ready": {
+      "message": "El panel no está listo para armar ({mode}): hay una zona abierta o con fallo. Ciérrela primero."
+    },
+    "already_armed": {
+      "message": "El panel ya está armado. Desarme el panel antes de armar {mode}."
+    },
+    "arm_failed": {
+      "message": "El panel no se armó ({mode}). Compruebe si hay zonas abiertas o problemas."
+    },
+    "disarm_failed": {
+      "message": "El panel no se desarmó. Compruebe el código guardado y el panel."
+    },
+    "not_bypassable": {
+      "message": "Esta zona no se puede derivar (las zonas de humo, calor, monóxido de carbono y pánico nunca se pueden derivar)."
+    },
+    "bypass_while_armed": {
+      "message": "El panel está armado. Desarme el panel antes de cambiar las derivaciones."
+    },
+    "bypass_failed": {
+      "message": "El panel no cambió la derivación de esa zona. Compruebe el código guardado y el panel."
+    },
+    "clear_bypasses_failed": {
+      "message": "El panel no borró las derivaciones. Compruebe el código guardado y el panel."
+    },
+    "code_required": {
+      "message": "Esto necesita el código de alarma y no hay ninguno guardado. Introdúzcalo en el teclado del panel al desarmar o armar, o páselo a la acción."
+    },
+    "not_a_panel_entity": {
+      "message": "{entity_id} no es una entidad de esta integración."
+    },
+    "not_a_zone_entity": {
+      "message": "{entity_id} no pertenece a una zona."
+    },
+    "clear_alarm_while_armed": {
+      "message": "El panel está armado. Desarme el panel para silenciar una alarma."
+    },
+    "clear_alarm_failed": {
+      "message": "El panel no borró la alarma. Compruebe el código guardado y el panel."
+    },
+    "not_in_exit_delay": {
+      "message": "El retraso de salida no está en marcha. Solo se puede reiniciar mientras el panel cuenta atrás después de armar."
+    },
+    "restart_not_allowed": {
+      "message": "La opción Reinicio del tiempo de salida del panel está desactivada, por lo que no permite reiniciar el retraso de salida."
+    },
+    "already_restarted": {
+      "message": "El retraso de salida ya se reinició. El panel permite un reinicio por cada armado."
+    },
+    "restart_failed": {
+      "message": "El panel no reinició el retraso de salida."
+    },
+    "panic_failed": {
+      "message": "El panel no mostró una alarma de pánico. Compruebe el panel."
+    },
+    "too_many_attempts": {
+      "message": "Demasiados códigos incorrectos. Los códigos escritos se rechazan durante unos {minutes} minuto(s)."
+    }
+  },
+  "issues": {
+    "keypad_removed": {
+      "title": "Home Assistant se eliminó del panel de alarma",
+      "description": "El panel de alarma en {host} es accesible pero ya no responde a Home Assistant, lo que suele significar que su entrada de teclado se borró en el panel. Abra la integración y elija inscribir de nuevo."
+    },
+    "low_battery_bypassed": {
+      "title": "Una zona tiene la batería baja",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "¿Restablecer esta zona?",
+            "description": "{zone} informa de batería baja. Home Assistant la deriva siempre que el panel está desarmado, por lo que no se supervisa mientras el panel está armado. Cambie la batería; la derivación se quita cuando el sensor informe de una batería buena.\n\nPulse Enviar cuando haya cambiado la batería. Home Assistant deja de derivar la zona. Si el sensor sigue informando de batería débil, se deriva de nuevo en pocos segundos."
+          }
+        },
+        "abort": {
+          "not_available": "El panel no está conectado o no hay ningún código guardado, por lo que ahora no se puede restablecer la zona.",
+          "failed": "El panel no aceptó el cambio. Compruebe el código guardado y el panel, e inténtelo de nuevo."
+        }
+      }
+    },
+    "life_safety_low_battery": {
+      "title": "Un sensor de seguridad de vida tiene la batería baja",
+      "description": "{zone} pertenece a un sensor que protege vidas (incendio, humo, calor, monóxido de carbono, médico o pánico), o comparte transmisor con uno, e informa de batería baja. Nunca se deriva. Cambie la batería pronto: hasta entonces, la protección del detector puede no ser fiable."
+    },
+    "auto_stay_converted": {
+      "title": "Se armó en modo Presente en lugar de Ausente",
+      "description": "Se armó el panel en modo Ausente, pero nadie abrió una puerta de salida durante el retraso de salida, así que la opción Armado presente automático del panel lo cambió a Presente. Los sensores interiores NO están armados. Este aviso desaparece cuando se desarma el panel o se arma de nuevo. Para tener Ausente sin que nadie salga, desactive Armado presente automático en la programación del instalador del panel, o deje que se abra una puerta de salida durante el retraso de salida (vea el README)."
+    },
+    "rf_sniffer_left_on": {
+      "title": "La prueba del analizador RF del panel lleva mucho tiempo en marcha",
+      "description": "El panel lleva más de 15 minutos en su modo de prueba del analizador RF. Este modo nunca termina por sí solo y, mientras un modo de prueba está activo, el panel puede no proteger sus zonas de incendio y de pánico. Salga en el panel: introduzca Off y un código para terminar. Este aviso desaparece solo cuando el panel sale de la prueba."
+    },
+    "code_lockout": {
+      "title": "Demasiados códigos de alarma incorrectos",
+      "description": "Se enviaron varios códigos incorrectos al panel de alarma a través de Home Assistant, por lo que los códigos escritos se rechazan durante unos minutos. Si no fue usted, es posible que alguien con acceso a Home Assistant esté adivinando el código: compruebe quién puede usar sus acciones y cambie el código en el panel."
+    },
+    "low_battery_not_bypassed": {
+      "title": "{zone} tiene la batería baja (no derivada)",
+      "description": "El sensor de {zone} informa de batería baja. Como no es una zona interior (es una puerta, una ventana u otro sensor que puede proteger una entrada), no se deriva automáticamente (vea las opciones de la integración). Cambie la batería pronto: un sensor débil puede no detectar una apertura o dar falsas alarmas."
+    },
+    "panel_moved": {
+      "title": "Cambió la dirección del panel de alarma",
+      "description": "Home Assistant siguió al panel de {old} a {new} porque un dispositivo con la dirección de hardware del panel apareció allí y la dirección anterior dejó de responder. Si no cambió nada en su red, compruebe que ningún otro equipo se hace pasar por el panel."
+    },
+    "delete_keypad_on_panel": {
+      "title": "Elimine el teclado de Home Assistant del panel de alarma",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "¿Teclado eliminado?",
+            "description": "Se eliminó la integración, pero el panel sigue mostrando a Home Assistant como un teclado, y ocupa una de sus cuatro plazas de teclado. En el panel ({host}) abra Herramientas, introduzca el Código de Usuario Maestro, seleccione Teclado, busque la entrada cuyo ID termina en {keypad_id} y elimínela. Hágalo ahora que la integración ya no está: si Home Assistant siguiera conectado con la pantalla de Teclado del panel abierta, el panel lo inscribiría de nuevo.\n\nPulse Enviar cuando haya eliminado la entrada en el panel; este aviso desaparece entonces."
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de Bobcat Holler",
+        "description": "Elija qué ocurre con las entidades de una zona cuando se elimina la zona en el panel, y si un sensor inalámbrico interior que informa de batería baja se deriva automáticamente (entonces no se supervisa mientras el panel está armado).",
+        "data": {
+          "auto_remove_deleted_zones": "Eliminar las entidades de zonas borradas",
+          "auto_bypass_low_battery": "Derivar zonas que informan de batería baja",
+          "allow_panic_buttons": "Permitir botones de pánico",
+          "auto_bypass_perimeter": "Derivar también zonas perimetrales y de entrada",
+          "motion_hold": "Retención de movimiento (segundos)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Si está activado, una zona que desaparece del panel se elimina de Home Assistant junto con su dispositivo.",
+          "auto_bypass_low_battery": "Si está activado, un sensor inalámbrico interior (uno que el panel trata como Seguidor interior o Interior con retraso, como un sensor de movimiento dentro de la casa) que informa de batería baja se deriva en cuanto el panel se desarma, y de nuevo después de cada desarme hasta que se cambie la batería. El panel ignora las derivaciones mientras está armado, por lo que un sensor que lo informa en plena noche se deriva en el siguiente desarme. El inconveniente: una zona derivada no se supervisa mientras el panel está armado. Las puertas y ventanas solo se derivan con la opción siguiente; las zonas de incendio, monóxido de carbono, pánico y 24 horas nunca. Necesita el código guardado, por lo que no se ofrece si escribe el código cada vez.",
+          "allow_panic_buttons": "Si está activado, se crean tres botones (Incendio, Médico, Policía), cada uno desactivado hasta que usted lo active. Pulsar uno genera una alarma REAL: suenan las sirenas y el panel avisa a la central receptora. Bórrela con el botón Borrar alarmas y manipulación o desarmando. Déjelo desactivado salvo que lo necesite.",
+          "auto_bypass_perimeter": "Solo con la opción anterior. De forma predeterminada solo se derivan por batería baja las zonas interiores (Seguidor interior o Interior con retraso, como un sensor de movimiento dentro de la casa). Si esto está activado, también se deriva toda otra zona que pueda derivarse: puertas, ventanas y cualquier sensor con una respuesta perimetral o de entrada, incluidos los sensores de movimiento. Tenga cuidado: un aviso de batería baja es un mensaje de radio que alguien cercano podría falsificar, y una zona derivada así puede ser una entrada sin protección mientras el panel está armado.",
+          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera."
+        }
+      },
+      "init_no_code": {
+        "title": "Opciones de Bobcat Holler",
+        "description": "Elija qué ocurre con las entidades de una zona cuando se elimina la zona en el panel. No se ofrece derivar automáticamente las zonas con batería baja: necesita el código de usuario guardado y ahora usted escribe el código cada vez.",
+        "data": {
+          "auto_remove_deleted_zones": "Eliminar las entidades de zonas borradas",
+          "allow_panic_buttons": "Permitir botones de pánico",
+          "motion_hold": "Retención de movimiento (segundos)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Si está activado, una zona que desaparece del panel se elimina de Home Assistant junto con su dispositivo.",
+          "allow_panic_buttons": "Si está activado, se crean tres botones (Incendio, Médico, Policía), cada uno desactivado hasta que usted lo active. Pulsar uno genera una alarma REAL: suenan las sirenas y el panel avisa a la central receptora. Bórrela con el botón Borrar alarmas y manipulación o desarmando. Déjelo desactivado salvo que lo necesite.",
+          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "panel_ac_power": {
+        "name": "Alimentación CA"
+      },
+      "panel_battery": {
+        "name": "Batería de respaldo baja"
+      },
+      "panel_tamper": {
+        "name": "Manipulación de la tapa"
+      },
+      "panel_rf_jam": {
+        "name": "Interferencia de radio"
+      },
+      "panel_phone_line": {
+        "name": "Línea telefónica cortada"
+      },
+      "panel_comm_failure": {
+        "name": "Fallo de comunicación"
+      },
+      "panel_trouble": {
+        "name": "Problema"
+      },
+      "zone_battery": {
+        "name": "Batería baja"
+      },
+      "zone_tamper": {
+        "name": "Manipulación"
+      },
+      "panel_connected": {
+        "name": "Conectado"
+      },
+      "panel_chime_enabled": {
+        "name": "Tono"
+      },
+      "panel_auto_stay": {
+        "name": "Armado presente automático"
+      },
+      "panel_quick_arm": {
+        "name": "Armado rápido"
+      },
+      "panel_quick_exit": {
+        "name": "Salida rápida"
+      },
+      "panel_restart_exit_time": {
+        "name": "Reinicio del tiempo de salida"
+      },
+      "panel_display_exit_time": {
+        "name": "Mostrar tiempo de salida"
+      },
+      "panel_display_alarm_cancel": {
+        "name": "Mostrar cancelación de alarma"
+      },
+      "zone_chime": {
+        "name": "Tono"
+      },
+      "zone_alarm_report": {
+        "name": "Informe de alarma"
+      },
+      "zone_supervised": {
+        "name": "Supervisada"
+      },
+      "zone_reporting": {
+        "name": "Comunicando"
+      },
+      "panel_programming": {
+        "name": "Modo de programación"
+      },
+      "panel_message_waiting": {
+        "name": "Mensaje en espera"
+      },
+      "panel_remote_programming": {
+        "name": "Sesión de programación remota"
+      },
+      "panel_rf_code_update": {
+        "name": "Actualización de código RF"
+      },
+      "zone_occupancy": {
+        "name": "Ocupación"
+      }
+    },
+    "switch": {
+      "zone_bypass": {
+        "name": "Derivación"
+      }
+    },
+    "button": {
+      "clear_bypasses": {
+        "name": "Borrar todas las derivaciones"
+      },
+      "clear_alarm": {
+        "name": "Borrar alarmas y manipulación"
+      },
+      "restart_exit": {
+        "name": "Reiniciar retraso de salida"
+      },
+      "panic_fire": {
+        "name": "Pánico de incendio"
+      },
+      "panic_medical": {
+        "name": "Pánico médico"
+      },
+      "panic_police": {
+        "name": "Pánico de policía"
+      }
+    },
+    "sensor": {
+      "panel_ip_address": {
+        "name": "Dirección IP"
+      },
+      "panel_mac_address": {
+        "name": "Dirección MAC"
+      },
+      "panel_keypad_id": {
+        "name": "ID del teclado (últimos dos pares)"
+      },
+      "zone_number": {
+        "name": "Número de zona"
+      },
+      "zone_loop": {
+        "name": "Lazo"
+      },
+      "zone_response": {
+        "name": "Tipo de respuesta"
+      },
+      "panel_exit_delay": {
+        "name": "Retraso de salida"
+      },
+      "panel_entry_delay_1": {
+        "name": "Retraso de entrada 1"
+      },
+      "panel_entry_delay_2": {
+        "name": "Retraso de entrada 2"
+      },
+      "panel_alarm_report_delay": {
+        "name": "Retraso de informe de alarma"
+      },
+      "zone_device_type": {
+        "name": "Tipo de dispositivo"
+      },
+      "zone_user": {
+        "name": "Número de usuario"
+      },
+      "panel_product_id": {
+        "name": "ID de producto"
+      }
+    },
+    "event": {
+      "auto_bypass": {
+        "name": "Derivación automática",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bypassed": "Zona derivada por batería baja"
+            }
+          }
+        }
+      },
+      "monitor_alert": {
+        "name": "Alerta de supervisor",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "monitor": "Zona de supervisor activa",
+              "monitor_confirm": "Zona de supervisor confirmada",
+              "monitor_clear": "Zona de supervisor de nuevo normal"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "bypass_zone": {
+      "name": "Derivar zona",
+      "description": "Derive una zona o deje de derivarla. El panel debe estar desarmado, y las zonas que deben proteger siempre (incendio, monóxido de carbono, pánico, 24 horas y alarmas silenciosas) no se pueden derivar.",
+      "fields": {
+        "entity_id": {
+          "name": "Zona",
+          "description": "Cualquier entidad de la zona (su sensor, su interruptor de derivación o sus sensores de diagnóstico)."
+        },
+        "bypass": {
+          "name": "Derivar",
+          "description": "Actívelo para derivar la zona, desactívelo para incluirla de nuevo."
+        },
+        "code": {
+          "name": "Código",
+          "description": "El código de usuario. Es necesario cuando no hay ninguno guardado; si hay uno guardado, se usa este en su lugar."
+        }
+      }
+    },
+    "clear_bypasses": {
+      "name": "Borrar todas las derivaciones",
+      "description": "Deja de derivar todas las zonas, con la secuencia propia del panel. Se niega a ejecutarse mientras el panel está armado.",
+      "fields": {
+        "entity_id": {
+          "name": "Panel de alarma",
+          "description": "La entidad de panel de control de alarma del panel."
+        },
+        "code": {
+          "name": "Código",
+          "description": "El código de usuario. Es necesario cuando no hay ninguno guardado; si hay uno guardado, se usa este en su lugar."
+        }
+      }
+    },
+    "clear_alarm": {
+      "name": "Borrar alarmas y manipulación",
+      "description": "Borra lo que el panel sigue mostrando después de un desarme: una alarma, un error de salida o la manipulación de tapa retenida de un sensor (su secuencia Off). No ocurre nada si no se muestra ninguna, y se niega a ejecutarse mientras el panel está armado.",
+      "fields": {
+        "entity_id": {
+          "name": "Panel de alarma",
+          "description": "La entidad de panel de control de alarma del panel."
+        },
+        "code": {
+          "name": "Código",
+          "description": "El código de usuario. Es necesario cuando no hay ninguno guardado; si hay uno guardado, se usa este en su lugar."
+        }
+      }
+    }
+  }
+}

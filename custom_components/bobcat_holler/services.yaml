@@ -1,0 +1,39 @@
+bypass_zone:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: bobcat_holler
+    bypass:
+      default: true
+      selector:
+        boolean:
+    code:
+      selector:
+        text:
+          type: password
+clear_bypasses:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: bobcat_holler
+          domain: alarm_control_panel
+    code:
+      selector:
+        text:
+          type: password
+clear_alarm:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: bobcat_holler
+          domain: alarm_control_panel
+    code:
+      selector:
+        text:
+          type: password

@@ -1,0 +1,52 @@
+{
+  "entity": {
+    "switch": {
+      "zone_bypass": {
+        "default": "mdi:shield-off-outline",
+        "state": {
+          "on": "mdi:shield-off"
+        }
+      }
+    },
+    "button": {
+      "clear_bypasses": {
+        "default": "mdi:shield-check-outline"
+      },
+      "clear_alarm": {
+        "default": "mdi:bell-off-outline"
+      },
+      "restart_exit": {
+        "default": "mdi:timer-refresh-outline"
+      },
+      "panic_fire": {
+        "default": "mdi:fire-alert"
+      },
+      "panic_medical": {
+        "default": "mdi:medical-bag"
+      },
+      "panic_police": {
+        "default": "mdi:police-badge-outline"
+      }
+    },
+    "sensor": {
+      "panel_ip_address": {
+        "default": "mdi:ip-network-outline"
+      },
+      "panel_mac_address": {
+        "default": "mdi:network-outline"
+      },
+      "panel_keypad_id": {
+        "default": "mdi:dialpad"
+      },
+      "zone_number": {
+        "default": "mdi:numeric"
+      },
+      "zone_loop": {
+        "default": "mdi:electric-switch"
+      },
+      "zone_response": {
+        "default": "mdi:shield-half-full"
+      }
+    }
+  }
+}

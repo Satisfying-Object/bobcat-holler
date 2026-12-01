@@ -1,0 +1,520 @@
+{
+  "config": {
+    "flow_title": "Panneau d'alarme ({host})",
+    "step": {
+      "user": {
+        "title": "Connexion au panneau d'alarme",
+        "description": "Mettez d'abord le panneau en mode d'enregistrement de clavier : sur le panneau, ouvrez Outils (deuxième page de l'écran d'accueil), entrez le code maître, sélectionnez Clavier et laissez-le attendre un nouveau clavier. Choisissez ensuite Rechercher pour que Home Assistant cherche le panneau sur votre réseau, ou saisissez vous-même son adresse IP (pour un autre réseau, ou si Home Assistant s'exécute dans un conteneur sans réseau hôte).\n\nLe plus fiable est que le panneau garde toujours la même adresse : définissez une IP statique sur le panneau ou une réservation DHCP sur votre routeur. Si l'adresse change malgré tout, Home Assistant peut souvent retrouver seul la nouvelle adresse du panneau lorsqu'il voit le trafic DHCP de votre réseau ; sinon, mettez l'adresse à jour avec Reconfigurer.",
+        "menu_options": {
+          "scan": "Rechercher le panneau",
+          "manual": "Saisir l'adresse IP manuellement"
+        }
+      },
+      "manual": {
+        "title": "Saisissez l'adresse IP du panneau",
+        "description": "Vérifiez que le panneau attend un nouveau clavier (Outils, code maître, Clavier), puis saisissez son adresse.",
+        "data": {
+          "host": "Adresse IP"
+        },
+        "data_description": {
+          "host": "L'adresse IPv4 du panneau, par exemple 192.168.1.50."
+        }
+      },
+      "scan_network": {
+        "title": "Sur quel réseau se trouve le panneau ?",
+        "description": "Home Assistant est connecté à plusieurs réseaux. Choisissez l'adresse de cet ordinateur sur le réseau où se trouve le panneau.",
+        "data": {
+          "interface": "Adresse de cet ordinateur"
+        },
+        "data_description": {
+          "interface": "La recherche du panneau se fait sur ce réseau."
+        }
+      },
+      "scan_failed": {
+        "title": "Aucun panneau trouvé",
+        "description": "Aucun panneau n'a répondu. Vérifiez qu'il attend un nouveau clavier (Outils, code maître, Clavier) et qu'il est sur le même réseau que Home Assistant, puis relancez la recherche ou saisissez son adresse IP.",
+        "menu_options": {
+          "scan": "Rechercher de nouveau",
+          "manual": "Saisir l'adresse IP manuellement"
+        }
+      },
+      "select_panel": {
+        "title": "Choisissez votre panneau d'alarme",
+        "description": "Ces panneaux attendent un nouveau clavier. Choisissez celui à ajouter, puis sélectionnez Valider.",
+        "data": {
+          "panel": "Panneau"
+        },
+        "data_description": {
+          "panel": "L'adresse IP du panneau."
+        }
+      },
+      "enroll": {
+        "title": "Ajouter Home Assistant comme clavier",
+        "description": "Home Assistant doit être enregistré sur le panneau ({host}) comme un nouveau clavier. Sur le panneau, ouvrez Outils (deuxième page de l'écran d'accueil), entrez le code maître, sélectionnez Clavier et laissez-le attendre un nouveau clavier. Sélectionnez ensuite Valider ici."
+      },
+      "code": {
+        "title": "Saisissez votre code d'utilisateur",
+        "description": "Saisissez un code d'utilisateur à 4 chiffres du panneau. Il est vérifié auprès du panneau, puis stocké chiffré pour que les automatisations puissent armer et désarmer sans rien demander. Utilisez le code maître ou un code d'utilisateur ordinaire que vous créez pour Home Assistant. N'utilisez PAS le code de contrainte (il alerte discrètement la station de surveillance à chaque utilisation) ni le code de gardienne d'enfants ou d'installateur (ils ne peuvent pas désarmer un système armé autrement).",
+        "data": {
+          "code": "Code d'utilisateur"
+        },
+        "data_description": {
+          "code": "Exactement 4 chiffres."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter au panneau d'alarme",
+        "description": "Home Assistant ne peut plus utiliser son entrée de clavier ni le code stocké. Choisissez ce qu'il faut corriger.",
+        "menu_options": {
+          "reauth_code": "Saisir à nouveau le code d'utilisateur",
+          "reauth_enroll": "Enregistrer de nouveau (l'entrée de clavier a été supprimée du panneau)"
+        }
+      },
+      "reauth_code": {
+        "title": "Saisissez votre code d'utilisateur",
+        "data": {
+          "code": "Code d'utilisateur"
+        },
+        "data_description": {
+          "code": "Exactement 4 chiffres."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer le panneau d'alarme",
+        "description": "Modifiez l'adresse du panneau et indiquez si le code d'utilisateur est stocké. Pour stocker (ou remplacer) le code, saisissez-le ci-dessous ; laissez vide pour conserver le code actuel.",
+        "data": {
+          "host": "Adresse IP",
+          "code": "Code d'utilisateur",
+          "store_code": "Stocker le code d'utilisateur"
+        },
+        "data_description": {
+          "host": "L'adresse IPv4 du panneau, par exemple 192.168.1.50.",
+          "code": "Nécessaire seulement pour changer le code stocké.",
+          "store_code": "Désactivez pour saisir le code à chaque action. Le code stocké et sa clé de chiffrement sont supprimés, et les commutateurs de contournement ainsi que le bouton d'effacement ne sont plus proposés. Activez pour stocker un code (une nouvelle clé est créée)."
+        }
+      },
+      "storage": {
+        "title": "Code d'alarme",
+        "description": "Désarmer, contourner des zones et effacer des alarmes demandent un code d'utilisateur. Stockez-le (chiffré, avec sa propre clé) pour que les automatisations et les tableaux de bord fonctionnent sans rien demander, ou choisissez de le saisir à chaque fois : ni le code ni une clé ne sont alors conservés. Vous pourrez changer cela plus tard avec Reconfigurer.",
+        "menu_options": {
+          "code": "Stocker le code (idéal pour les automatisations)",
+          "no_code": "Me demander le code à chaque fois"
+        }
+      }
+    },
+    "progress": {
+      "enroll": "En attente que le panneau accepte Home Assistant comme nouveau clavier. Laissez ouvert l'écran d'enregistrement de clavier du panneau.",
+      "scan": "Recherche des panneaux qui attendent un nouveau clavier. Cela prend quelques secondes dès qu'un panneau répond ; laissez ouvert l'écran d'enregistrement de clavier du panneau."
+    },
+    "error": {
+      "invalid_host": "Ce n'est pas une adresse IPv4 valide.",
+      "cannot_connect": "Impossible de se connecter au panneau.",
+      "enroll_timeout": "Le panneau n'a pas répondu. Vérifiez qu'il attend un nouveau clavier, puis réessayez.",
+      "no_answer": "Le panneau n'a pas répondu. Si l'entrée de clavier a été supprimée du panneau, choisissez d'enregistrer de nouveau.",
+      "invalid_code": "Le panneau a refusé ce code.",
+      "invalid_code_format": "Le code doit comporter exactement 4 chiffres.",
+      "unknown": "Erreur inattendue, consultez le journal pour plus de détails.",
+      "code_required": "Saisissez un code à stocker, ou désactivez « Stocker le code d'utilisateur ».",
+      "no_network": "Home Assistant n'a aucune adresse réseau utilisable pour lancer la recherche. Saisissez plutôt l'adresse IP du panneau."
+    },
+    "abort": {
+      "already_configured": "Ce panneau ou ce clavier est déjà configuré.",
+      "cancelled": "La configuration a été annulée.",
+      "reauth_successful": "Reconnecté au panneau.",
+      "reconfigure_successful": "Le panneau a été reconfiguré.",
+      "address_updated": "L'adresse du panneau a été mise à jour automatiquement.",
+      "no_devices_found": "Aucun panneau configuré ne correspond à cet appareil.",
+      "cannot_connect": "Impossible de se connecter au panneau à sa nouvelle adresse.",
+      "panel_still_reachable": "Un appareil a pris l'adresse du panneau, mais le panneau répond toujours à son adresse actuelle ; rien n'a donc été modifié."
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de se connecter au panneau d'alarme à {host}."
+    },
+    "no_answer": {
+      "message": "Le panneau d'alarme à {host} est joignable mais n'a pas répondu. Si l'entrée de clavier de Home Assistant a été supprimée du panneau, enregistrez-la de nouveau."
+    },
+    "code_unreadable": {
+      "message": "Le code d'alarme stocké est illisible (la clé de chiffrement a été perdue ou remplacée). Saisissez de nouveau le code."
+    },
+    "command_failed": {
+      "message": "Le panneau n'a pas exécuté la commande."
+    },
+    "connection_lost": {
+      "message": "Le panneau d'alarme n'est pas connecté."
+    },
+    "invalid_code": {
+      "message": "Le panneau a refusé le code d'alarme stocké. Ouvrez l'intégration et saisissez le code actuel."
+    },
+    "not_ready": {
+      "message": "Le panneau n'est pas prêt à armer ({mode}) : une zone est ouverte ou en défaut. Fermez-la d'abord."
+    },
+    "already_armed": {
+      "message": "Le panneau est déjà armé. Désarmez-le avant d'armer {mode}."
+    },
+    "arm_failed": {
+      "message": "Le panneau ne s'est pas armé ({mode}). Vérifiez s'il y a des zones ouvertes ou des défectuosités."
+    },
+    "disarm_failed": {
+      "message": "Le panneau ne s'est pas désarmé. Vérifiez le code stocké et le panneau."
+    },
+    "not_bypassable": {
+      "message": "Cette zone ne peut pas être contournée (les zones de fumée, de chaleur, de monoxyde de carbone et de panique ne le peuvent jamais)."
+    },
+    "bypass_while_armed": {
+      "message": "Le panneau est armé. Désarmez-le avant de modifier les contournements."
+    },
+    "bypass_failed": {
+      "message": "Le panneau n'a pas modifié le contournement de cette zone. Vérifiez le code stocké et le panneau."
+    },
+    "clear_bypasses_failed": {
+      "message": "Le panneau n'a pas effacé les contournements. Vérifiez le code stocké et le panneau."
+    },
+    "code_required": {
+      "message": "Cette action nécessite le code d'alarme et aucun n'est stocké. Saisissez-le sur le clavier du panneau en désarmant ou en armant, ou transmettez-le à l'action."
+    },
+    "not_a_panel_entity": {
+      "message": "{entity_id} n'est pas une entité de cette intégration."
+    },
+    "not_a_zone_entity": {
+      "message": "{entity_id} n'appartient à aucune zone."
+    },
+    "clear_alarm_while_armed": {
+      "message": "Le panneau est armé. Désarmez-le pour faire taire une alarme."
+    },
+    "clear_alarm_failed": {
+      "message": "Le panneau n'a pas effacé l'alarme. Vérifiez le code stocké et le panneau."
+    },
+    "not_in_exit_delay": {
+      "message": "Le délai de sortie n'est pas en cours. Le redémarrage n'est possible que pendant le compte à rebours du panneau après l'armement."
+    },
+    "restart_not_allowed": {
+      "message": "L'option Redémarrage du délai de sortie du panneau est désactivée ; le panneau ne permet donc pas de redémarrer le délai de sortie."
+    },
+    "already_restarted": {
+      "message": "Le délai de sortie a déjà été redémarré. Le panneau autorise un redémarrage par armement."
+    },
+    "restart_failed": {
+      "message": "Le panneau n'a pas redémarré le délai de sortie."
+    },
+    "panic_failed": {
+      "message": "Le panneau n'a pas affiché d'alarme de panique. Vérifiez le panneau."
+    },
+    "too_many_attempts": {
+      "message": "Trop de codes erronés. Les codes saisis sont refusés pendant environ {minutes} minute(s)."
+    }
+  },
+  "issues": {
+    "keypad_removed": {
+      "title": "Home Assistant a été retiré du panneau d'alarme",
+      "description": "Le panneau d'alarme à {host} est joignable mais ne répond plus à Home Assistant, ce qui signifie généralement que son entrée de clavier a été supprimée sur le panneau. Ouvrez l'intégration et choisissez d'enregistrer de nouveau."
+    },
+    "low_battery_bypassed": {
+      "title": "Une zone a une batterie faible",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Rétablir cette zone ?",
+            "description": "{zone} signale une batterie faible. Home Assistant la contourne chaque fois que le panneau est désarmé ; elle n'est donc pas surveillée quand le panneau est armé. Remplacez la batterie ; le contournement est levé dès que le capteur signale une bonne batterie.\n\nChoisissez Valider une fois la batterie remplacée. Home Assistant cesse de contourner la zone. Si le capteur signale toujours une batterie faible, elle est de nouveau contournée en quelques secondes."
+          }
+        },
+        "abort": {
+          "not_available": "Le panneau n'est pas connecté ou aucun code n'est stocké ; la zone ne peut donc pas être rétablie maintenant.",
+          "failed": "Le panneau n'a pas accepté la modification. Vérifiez le code stocké et le panneau, puis réessayez."
+        }
+      }
+    },
+    "life_safety_low_battery": {
+      "title": "Un capteur de sécurité des personnes a une batterie faible",
+      "description": "{zone} appartient à un capteur qui protège des vies (incendie, fumée, chaleur, monoxyde de carbone, médical ou panique), ou partage un émetteur avec un tel capteur, et signale une batterie faible. Elle n'est jamais contournée. Remplacez la batterie rapidement : d'ici là, la protection du détecteur peut ne pas être fiable."
+    },
+    "auto_stay_converted": {
+      "title": "L'armement Total est devenu Partiel",
+      "description": "Le panneau a été armé en mode Total, mais personne n'a ouvert de porte de sortie pendant le délai de sortie ; l'option Armement partiel automatique du panneau l'a donc changé en Partiel. Les capteurs intérieurs ne sont PAS armés. Cet avis disparaît quand le panneau est désarmé ou armé de nouveau. Pour obtenir Total sans que personne ne sorte, désactivez l'armement partiel automatique dans la programmation installateur du panneau, ou laissez une porte de sortie s'ouvrir pendant le délai de sortie (voir le README)."
+    },
+    "rf_sniffer_left_on": {
+      "title": "Le test du détecteur RF du panneau dure depuis longtemps",
+      "description": "Le panneau est en mode de test du détecteur RF depuis plus de 15 minutes. Ce mode ne se termine jamais seul et, pendant qu'un mode de test est actif, le panneau peut ne pas protéger ses zones d'incendie et de panique. Quittez-le sur le panneau : entrez Off et un code. Cet avis disparaît tout seul quand le panneau quitte le test."
+    },
+    "code_lockout": {
+      "title": "Trop de codes d'alarme erronés",
+      "description": "Plusieurs codes erronés ont été envoyés au panneau d'alarme par Home Assistant ; les codes saisis sont donc refusés pendant quelques minutes. Si ce n'était pas vous, quelqu'un ayant accès à Home Assistant essaie peut-être de deviner le code : vérifiez qui peut utiliser ses actions et changez le code sur le panneau."
+    },
+    "low_battery_not_bypassed": {
+      "title": "{zone} a une batterie faible (non contournée)",
+      "description": "Le capteur de {zone} signale une batterie faible. Comme ce n'est pas une zone intérieure (c'est une porte, une fenêtre ou un autre capteur pouvant garder un accès), elle n'est pas contournée automatiquement (voir les options de l'intégration). Remplacez la batterie rapidement : un capteur faible peut manquer une ouverture ou donner de fausses alarmes."
+    },
+    "panel_moved": {
+      "title": "L'adresse du panneau d'alarme a changé",
+      "description": "Home Assistant a suivi le panneau de {old} à {new}, car un appareil portant l'adresse matérielle du panneau est apparu à cet endroit et l'ancienne adresse a cessé de répondre. Si vous n'avez rien changé sur votre réseau, vérifiez que rien d'autre ne se fait passer pour le panneau."
+    },
+    "delete_keypad_on_panel": {
+      "title": "Supprimez le clavier de Home Assistant du panneau d'alarme",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Clavier supprimé ?",
+            "description": "L'intégration a été supprimée, mais le panneau affiche toujours Home Assistant comme clavier, ce qui occupe l'un de ses quatre emplacements de clavier. Sur le panneau ({host}), ouvrez Outils, entrez le code maître, sélectionnez Clavier, repérez l'entrée dont l'ID se termine par {keypad_id} et supprimez-la. Faites-le maintenant que l'intégration a disparu : si Home Assistant était encore connecté pendant que l'écran Clavier du panneau est ouvert, le panneau l'enregistrerait de nouveau.\n\nChoisissez Valider une fois l'entrée supprimée sur le panneau ; cet avis disparaît alors."
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Bobcat Holler",
+        "description": "Choisissez ce qu'il advient des entités d'une zone lorsque la zone est supprimée sur le panneau, et si un capteur sans fil intérieur qui signale une batterie faible est contourné automatiquement (il n'est alors pas surveillé quand le panneau est armé).",
+        "data": {
+          "auto_remove_deleted_zones": "Supprimer les entités des zones supprimées",
+          "auto_bypass_low_battery": "Contourner les zones qui signalent une batterie faible",
+          "allow_panic_buttons": "Autoriser les boutons de panique",
+          "auto_bypass_perimeter": "Contourner aussi les zones périmétriques et d'entrée",
+          "motion_hold": "Maintien de mouvement (secondes)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Activée, une zone qui disparaît du panneau est supprimée de Home Assistant avec son appareil.",
+          "auto_bypass_low_battery": "Activée, un capteur sans fil intérieur (que le panneau traite comme Int. Esclave ou Int. avec délai, comme un détecteur de mouvement dans la maison) qui signale une batterie faible est contourné dès que le panneau est désarmé, puis après chaque désarmement jusqu'au remplacement de la batterie. Le panneau ignore les contournements lorsqu'il est armé ; un capteur qui le signale en pleine nuit est donc contourné au désarmement suivant. L'inconvénient : une zone contournée n'est pas surveillée quand le panneau est armé. Les portes et fenêtres ne sont contournées qu'avec l'option suivante ; les zones d'incendie, de monoxyde de carbone, de panique et 24 heures ne le sont jamais. Nécessite le code stocké ; elle n'est donc pas proposée si vous saisissez le code à chaque fois.",
+          "allow_panic_buttons": "Activée, trois boutons (Feu, Médical, Police) sont créés, chacun désactivé jusqu'à ce que vous l'activiez. Appuyer sur l'un d'eux déclenche une VRAIE alarme : les sirènes retentissent et le panneau prévient la station de surveillance. Effacez-la avec le bouton Effacer les alarmes et l'antisabotage ou en désarmant. Laissez cette option désactivée sauf besoin.",
+          "auto_bypass_perimeter": "Seulement avec l'option précédente. Par défaut, seules les zones intérieures (Int. Esclave ou Int. avec délai, comme un détecteur de mouvement dans la maison) sont contournées pour une batterie faible. Activée, toute autre zone pouvant être contournée l'est aussi : portes, fenêtres et tout capteur réglé sur une réponse périmétrique ou d'entrée, détecteurs de mouvement compris. Soyez prudent : un signalement de batterie faible est un message radio qu'une personne proche pourrait falsifier, et une zone ainsi contournée peut être un accès non protégé quand le panneau est armé.",
+          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez."
+        }
+      },
+      "init_no_code": {
+        "title": "Options de Bobcat Holler",
+        "description": "Choisissez ce qu'il advient des entités d'une zone lorsque la zone est supprimée sur le panneau. Le contournement automatique des zones à batterie faible n'est pas proposé : il nécessite le code d'utilisateur stocké, et vous saisissez actuellement le code à chaque fois.",
+        "data": {
+          "auto_remove_deleted_zones": "Supprimer les entités des zones supprimées",
+          "allow_panic_buttons": "Autoriser les boutons de panique",
+          "motion_hold": "Maintien de mouvement (secondes)"
+        },
+        "data_description": {
+          "auto_remove_deleted_zones": "Activée, une zone qui disparaît du panneau est supprimée de Home Assistant avec son appareil.",
+          "allow_panic_buttons": "Activée, trois boutons (Feu, Médical, Police) sont créés, chacun désactivé jusqu'à ce que vous l'activiez. Appuyer sur l'un d'eux déclenche une VRAIE alarme : les sirènes retentissent et le panneau prévient la station de surveillance. Effacez-la avec le bouton Effacer les alarmes et l'antisabotage ou en désarmant. Laissez cette option désactivée sauf besoin.",
+          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "panel_ac_power": {
+        "name": "Alimentation CA"
+      },
+      "panel_battery": {
+        "name": "Batterie de secours faible"
+      },
+      "panel_tamper": {
+        "name": "Sabotage du couvercle"
+      },
+      "panel_rf_jam": {
+        "name": "Brouillage radio"
+      },
+      "panel_phone_line": {
+        "name": "Ligne téléphonique coupée"
+      },
+      "panel_comm_failure": {
+        "name": "Échec de transmission"
+      },
+      "panel_trouble": {
+        "name": "Défectuosité"
+      },
+      "zone_battery": {
+        "name": "Batterie faible"
+      },
+      "zone_tamper": {
+        "name": "Antisabotage"
+      },
+      "panel_connected": {
+        "name": "Connecté"
+      },
+      "panel_chime_enabled": {
+        "name": "Carillon"
+      },
+      "panel_auto_stay": {
+        "name": "Armement partiel automatique"
+      },
+      "panel_quick_arm": {
+        "name": "Armer rapide"
+      },
+      "panel_quick_exit": {
+        "name": "Sortie rapide"
+      },
+      "panel_restart_exit_time": {
+        "name": "Redémarrage du délai de sortie"
+      },
+      "panel_display_exit_time": {
+        "name": "Afficher le délai de sortie"
+      },
+      "panel_display_alarm_cancel": {
+        "name": "Afficher l'annulation d'alarme"
+      },
+      "zone_chime": {
+        "name": "Carillon"
+      },
+      "zone_alarm_report": {
+        "name": "Rapport d'alarme"
+      },
+      "zone_supervised": {
+        "name": "Supervisé"
+      },
+      "zone_reporting": {
+        "name": "Communique"
+      },
+      "panel_programming": {
+        "name": "Mode de programmation"
+      },
+      "panel_message_waiting": {
+        "name": "Message en attente"
+      },
+      "panel_remote_programming": {
+        "name": "Session de programmation à distance"
+      },
+      "panel_rf_code_update": {
+        "name": "Mise à jour du code RF"
+      },
+      "zone_occupancy": {
+        "name": "Occupation"
+      }
+    },
+    "switch": {
+      "zone_bypass": {
+        "name": "Contournement"
+      }
+    },
+    "button": {
+      "clear_bypasses": {
+        "name": "Effacer tous les contournements"
+      },
+      "clear_alarm": {
+        "name": "Effacer les alarmes et l'antisabotage"
+      },
+      "restart_exit": {
+        "name": "Redémarrer le délai de sortie"
+      },
+      "panic_fire": {
+        "name": "Panique incendie"
+      },
+      "panic_medical": {
+        "name": "Panique médicale"
+      },
+      "panic_police": {
+        "name": "Panique police"
+      }
+    },
+    "sensor": {
+      "panel_ip_address": {
+        "name": "Adresse IP"
+      },
+      "panel_mac_address": {
+        "name": "Adresse MAC"
+      },
+      "panel_keypad_id": {
+        "name": "ID du clavier (deux dernières paires)"
+      },
+      "zone_number": {
+        "name": "Numéro de zone"
+      },
+      "zone_loop": {
+        "name": "Boucle"
+      },
+      "zone_response": {
+        "name": "Type de réponse"
+      },
+      "panel_exit_delay": {
+        "name": "Délai de sortie"
+      },
+      "panel_entry_delay_1": {
+        "name": "Délai d'entrée 1"
+      },
+      "panel_entry_delay_2": {
+        "name": "Délai d'entrée 2"
+      },
+      "panel_alarm_report_delay": {
+        "name": "Délai de rapport d'alarme"
+      },
+      "zone_device_type": {
+        "name": "Type d'appareil"
+      },
+      "zone_user": {
+        "name": "Numéro d'utilisateur"
+      },
+      "panel_product_id": {
+        "name": "ID du produit"
+      }
+    },
+    "event": {
+      "auto_bypass": {
+        "name": "Contournement automatique",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "bypassed": "Zone contournée pour batterie faible"
+            }
+          }
+        }
+      },
+      "monitor_alert": {
+        "name": "Alerte de supervision",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "monitor": "Zone de supervision active",
+              "monitor_confirm": "Zone de supervision confirmée",
+              "monitor_clear": "Zone de supervision revenue à la normale"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "bypass_zone": {
+      "name": "Contourner une zone",
+      "description": "Contourne une zone, ou cesse de la contourner. Le panneau doit être désarmé, et les zones qui doivent toujours protéger (incendie, monoxyde de carbone, panique, 24 heures et alarmes silencieuses) ne peuvent pas être contournées.",
+      "fields": {
+        "entity_id": {
+          "name": "Zone",
+          "description": "N'importe quelle entité de la zone (son capteur, son commutateur de contournement ou ses capteurs de diagnostic)."
+        },
+        "bypass": {
+          "name": "Contourner",
+          "description": "Activez pour contourner la zone, désactivez pour l'inclure de nouveau."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Le code d'utilisateur. Nécessaire quand aucun code n'est stocké ; s'il y en a un, celui-ci est utilisé à sa place."
+        }
+      }
+    },
+    "clear_bypasses": {
+      "name": "Effacer tous les contournements",
+      "description": "Cesse de contourner toutes les zones, avec la séquence propre au panneau. Refuse de s'exécuter tant que le panneau est armé.",
+      "fields": {
+        "entity_id": {
+          "name": "Panneau d'alarme",
+          "description": "L'entité de panneau de contrôle d'alarme du panneau."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Le code d'utilisateur. Nécessaire quand aucun code n'est stocké ; s'il y en a un, celui-ci est utilisé à sa place."
+        }
+      }
+    },
+    "clear_alarm": {
+      "name": "Effacer les alarmes et l'antisabotage",
+      "description": "Efface ce que le panneau affiche encore après un désarmement : une alarme, une erreur de sortie ou le sabotage de couvercle mémorisé d'un capteur (sa séquence Off). Il ne se passe rien si rien n'est affiché, et il refuse de s'exécuter tant que le panneau est armé.",
+      "fields": {
+        "entity_id": {
+          "name": "Panneau d'alarme",
+          "description": "L'entité de panneau de contrôle d'alarme du panneau."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Le code d'utilisateur. Nécessaire quand aucun code n'est stocké ; s'il y en a un, celui-ci est utilisé à sa place."
+        }
+      }
+    }
+  }
+}
