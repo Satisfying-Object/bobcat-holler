@@ -709,7 +709,11 @@ These are the things you can change, in two groups.
 
 - **User code**: how the code is handled, either stored or asked for each time (see [Storing the code, or typing it each time](#storing-the-code-or-typing-it-each-time)). You are also asked for it again if the panel stops accepting it.
 
+<img src="assets/reconfigure.png" alt="The Reconfigure dialog: the panel's IP address, Store the user code, and User code" width="420">
+
 **Options** (**Settings, Devices & services, Bobcat Holler**, then the **gear icon** in the integration's row). Every yes/no option below is off by default:
+
+<img src="assets/options.png" alt="The options dialog: Remove entities of deleted zones, Bypass zones that report a low battery, Also bypass perimeter and entry zones, Allow panic buttons, and Motion hold (seconds)" width="420">
 
 - **Remove entities of deleted zones**: with it off, a zone deleted on the panel becomes unavailable and stays, so automations using it are not silently broken; with it on, its entities and device are removed. If the zone is already gone when you turn it on, they are removed at the next zone read, within about 15 minutes (see [How data is updated](#how-data-is-updated)). With it off you can still delete the device of a zone that is gone from the panel by hand (the entity's Remove device option); the integration refuses it for the panel itself and for any zone or key fob that is still on the panel.
 
