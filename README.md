@@ -227,6 +227,8 @@ When you are done the file `custom_components/bobcat_holler/__init__.py` must ex
 
 3. Choose how to find the panel:
 
+   <img src="assets/connect.png" alt="The first setup dialog, Connect to your alarm panel: the enrollment instructions, then Scan for the panel or Enter the IP address manually" width="420">
+
   - **Scan for the panel**: The panel must be on the **same IPv4 network segment** as Home Assistant (same VLAN/subnet), and Home Assistant must be able to send **UDP multicast** to it (see the note at the end of this section if Home Assistant runs in a container). Home Assistant looks for panels on your network and lists every one it finds (even if there is only one). A panel only answers a new keypad while it is waiting in enrollment mode, so the list holds the panels you put there. The scan takes a few seconds (and times out after two minutes if nothing answers) and adds nothing to the panel at this step. If Home Assistant is connected to more than one network, you are asked which one the panel is on. Pick the panel and select **Submit**.
 
   - **Enter the IP address manually**: works across network segments and VLANs; uses only unicast UDP, so none of the multicast conditions above apply. The panel must still be waiting for a new keypad.
@@ -234,6 +236,8 @@ When you are done the file `custom_components/bobcat_holler/__init__.py` must ex
 4. A new keypad entry with a random ID appears on the panel when enrollment succeeds.
 
 5. Choose how to handle the **user code**: **store it** (best for automations) or **ask me each time** (see [Storing the code, or typing it each time](#storing-the-code-or-typing-it-each-time), below). If you store it, enter it now: it is checked with the panel before anything is saved.
+
+   <img src="assets/store_code.png" alt="The Alarm code dialog: Store the code (best for automations) or Ask me for the code each time" width="420">
 
 Home Assistant keeps using that same keypad entry from then on; it does not enroll again on restart or reconnect.
 
@@ -508,6 +512,8 @@ AC power loss, case tamper and the panel's backup battery were checked on a real
 
 Every zone enrolled on the panel becomes a **binary sensor**, named the way the panel names it (`Front Door`, `Living Room Motion Sensor`, ...; a word the panel repeats is shown once). Which device it lands in depends on the zone: an ordinary sensor gets **its own device**, a key fob's buttons are **child devices of the key fob** (see below), and the keypad's own panic zones sit under **the panel's device** as `Alarm panel Fire`, `Alarm panel Medical` and `Alarm panel Police`.
 
+<img src="assets/zone_device.png" alt="A zone's device page: the Front Door binary sensor, its Bypass switch, its diagnostics and its recent activity" width="700">
+
 What else the zone gets follows the same three cases:
 
 | Entity | A sensor (door, window, motion, smoke, ...) | A key fob's button | A keypad panic zone |
@@ -632,6 +638,8 @@ Every zone the panel calls a motion sensor therefore gets a second entity, **`Oc
 A tampered sensor stays `trouble` and `tamper` until the panel's trouble is cleared (see [disarming](#the-alarm-control-panel)). Two zones with the same name get their zone number appended, for example `4 Button (49)`.
 
 The panel reports each wireless transmitter's serial number, which becomes the device's serial number. **Zones that share a transmitter belong to one device**: a 4-button key fob is one device (the key fob, which carries the serial number) with a **child device** for each button. Each child device is named after what the panel does for that button (`Arm Away`, `Disarm`, `Arm Stay`, `Silent Burglary`) and holds that button's entities. If two or more buttons on one key fob do the same thing, that name would not tell them apart, so each of those buttons is named after its own zone number instead (`Zone 49`, `Zone 50`). If you reprogram a button on the panel, its child device is renamed to match within a minute of leaving programming mode; a name you set yourself in Home Assistant is kept. The entity ids of a key fob's buttons name the button, not what it does (`event.4_button_loop_1` is the button on the key fob's first input, whatever the panel makes it do), so they stay consistent after a reprogram. A single sensor's ids still come from its name. A 6 Button key fob is enrolled on the panel as two serial numbers, the second one higher than the first (the key fob's manual says so; the first is the one printed on the back), with four buttons on the first and two on the second; Home Assistant shows it as one key fob, with the first serial number. The panel also offers an 8 Button type, handled the same way, though there appears to be no evidence an 8 button variant was ever produced. The buttons of such a merged key fob are told apart by zone number in the entity ids (`event.8_button_zone_53`). If you add a second key fob with the same name, each key fob's device gets the lowest zone number of its buttons added (`4 Button (49)` and `4 Button (53)`), the first key fob's entity ids stay as they were, and the new key fob's ids carry its number (`event.4_button_53_loop_1`).
+
+<img src="assets/keyfob_list.png" alt="The device list: a 4 Button key fob as one device, with a child device for each button (Arm Away, Arm Stay, Disarm, Silent Burglary)" width="600">
 
 **Key fob buttons** (1, 2, 4, 6 and 8 Button key fobs) are momentary: the panel reports a press and the release in the same instant, so a sensor would never be seen "on". Each button is therefore an **event entity** that fires `single_press` when the panel reports it, in the button's child device (named after what the panel does for that button: `Arm Away`, `Disarm`, `Arm Stay`, `Silent Burglary`). Use them as automation triggers (Settings, Automations, Add trigger, the button's event entity). A press is only seen by Home Assistant, not acted on: the panel itself arms, disarms or reports. The key fobs' sensors and the keypad panic zones (Fire, Medical, Police) are still created, but **disabled**; enable them in the entity settings if you want them. The three keypad panic sensors sit under the panel's own device (`Alarm panel Fire`, ...), not in devices of their own. A key fob reports a weak battery only when a button is pressed, and reports no cover tamper: a 4 Button key fob was opened on a real panel, with a button pressed while it was open, and the panel reported nothing, so its `Tamper` stays off (other key fob types were not tried, and a key fob that does have a cover switch would report it here). Each key fob also shows a `User number` diagnostic: the number of the panel user it is assigned to (2 is the Master user, a higher number is a user you added). It is read from the panel and only shown: nothing in Home Assistant changes it or acts on it.
 
@@ -880,6 +888,8 @@ If it is desirable to keep the Auto Stay setting enabled for regular panel armin
 1. **Delete the integration** under **Settings, Devices & services**. The encryption key file is removed when the last entry is deleted, and the record of wrong codes with its entry.
 
 2. **Then delete Home Assistant's keypad from the panel.** The panel still lists it, and it uses one of the panel's four keypad slots. Home Assistant shows a notice under **Settings, Repairs** ("Delete Home Assistant's keypad from the alarm panel") with the panel's address and the end of the keypad's ID (`…XX:XX`, the last two pairs). At the panel, open Tools, enter the Master User Code, select Keypad, find the entry whose ID ends that way and Delete it. Choose **Submit** on the notice when you are done.
+
+   <img src="assets/keypad_deleted.png" alt="The repair notice shown after the integration is deleted: it asks you to delete Home Assistant's keypad entry on the panel" width="420">
 
 The order matters: delete the integration first. While Home Assistant is still connected and the panel's Keypad screen is open, the panel would enroll it again.
 
