@@ -229,9 +229,9 @@ When you are done the file `custom_components/bobcat_holler/__init__.py` must ex
 
    <img src="assets/connect.png" alt="The first setup dialog, Connect to your alarm panel: the enrollment instructions, then Scan for the panel or Enter the IP address manually" width="420">
 
-  - **Scan for the panel**: The panel must be on the **same IPv4 network segment** as Home Assistant (same VLAN/subnet), and Home Assistant must be able to send **UDP multicast** to it (see the note at the end of this section if Home Assistant runs in a container). Home Assistant looks for panels on your network and lists every one it finds (even if there is only one). A panel only answers a new keypad while it is waiting in enrollment mode, so the list holds the panels you put there. The scan takes a few seconds (and times out after two minutes if nothing answers) and adds nothing to the panel at this step. If Home Assistant is connected to more than one network, you are asked which one the panel is on. Pick the panel and select **Submit**.
+   - **Scan for the panel**: The panel must be on the **same IPv4 network segment** as Home Assistant (same VLAN/subnet), and Home Assistant must be able to send **UDP multicast** to it (see the note at the end of this section if Home Assistant runs in a container). Home Assistant looks for panels on your network and lists every one it finds (even if there is only one). A panel only answers a new keypad while it is waiting in enrollment mode, so the list holds the panels you put there. The scan takes a few seconds (and times out after two minutes if nothing answers) and adds nothing to the panel at this step. If Home Assistant is connected to more than one network, you are asked which one the panel is on. Pick the panel and select **Submit**.
 
-  - **Enter the IP address manually**: works across network segments and VLANs; uses only unicast UDP, so none of the multicast conditions above apply. The panel must still be waiting for a new keypad.
+   - **Enter the IP address manually**: works across network segments and VLANs; uses only unicast UDP, so none of the multicast conditions above apply. The panel must still be waiting for a new keypad.
 
 4. A new keypad entry with a random ID appears on the panel when enrollment succeeds.
 
