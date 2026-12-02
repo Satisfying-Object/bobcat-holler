@@ -93,6 +93,8 @@ Two other things mattered to me. I don't like seeing working equipment thrown aw
 
 - **It cannot reprogram your panel.** It only asks for the things a keypad can ask for -- arm, disarm, bypass a zone, restart the exit delay, raise a panic alarm -- and reads what the panel reports. Zones, users, codes, response types and options such as Auto Stay or the entry and exit delays are changed only at the panel, and nothing here can change how the panel behaves. Enrolling Home Assistant as an auxiliary keypad, during setup, is the one thing it adds to the panel.
 
+- **It is not a home automation controller.** With a Z-Wave module installed, the compatible panels can also control Z-Wave devices such as switches, thermostats and locks, and run their own scheduled events, rules and scenes. This integration does none of that. It covers the alarm system only, and it does not show, control or read the panel's Z-Wave devices. Home Assistant is the better place for your Z-Wave devices and home automation, with far more devices, features and flexibility than the panel offers.
+
 - **It is independent.** This project is not affiliated with, endorsed by or supported by the manufacturer.
 
 ## What you get
@@ -969,6 +971,8 @@ Open an issue that describes what you did, what you expected and what happened, 
 - A zone cannot be bypassed while the panel is armed: the panel ignores the command, so the integration refuses it with a clear message.
 
 - **Panic buttons** (Fire, Medical, Police) raise a **real alarm**: the sirens sound and the panel reports it to the monitoring company. Because of that there are two safeguards: the **Allow panic buttons** option (one of the options behind the gear icon, off by default; see [Configuration](#configuration)) decides whether the buttons exist at all, and each button is created **disabled**, so you enable only the ones you want. They need no code. Clear the alarm with **Clear alarms and tamper** or by disarming (the first disarm acknowledges it, the second clears it). A panic raised at the panel shows as a triggered alarm, with the zone that went off (for example `Medical`) in `alarm_zones`. Test them with the panel in test mode first.
+
+- **The panel's Z-Wave and home automation features are not supported.** Z-Wave devices enrolled on the panel do not appear in Home Assistant through this integration, and the panel's own scheduled events, rules and scenes are not available here. This is deliberate: see [What it is, and what it is not](#what-it-is-and-what-it-is-not).
 
 ## Safety and disclaimer
 
