@@ -2,6 +2,16 @@
 
 All notable changes to Bobcat Holler are listed here, newest first. The version number is the one in the integration's `manifest.json`.
 
+## 0.1.1
+
+Documentation only: the integration itself is unchanged from 0.1.0.
+
+- README: screenshots of setup, the options and Reconfigure dialogs, a zone, a key fob and the keypad notice.
+- README: installation through Add from link until the integration is listed in the catalog.
+- README: a note that the panels' Z-Wave and home automation features are out of scope.
+- README: a note that updates are pushed by the panel over the local network, with no cloud delay.
+- README: smaller wording fixes.
+
 ## 0.1.0 (first release)
 
 - Arm (Away, Stay and their Instant variants), disarm and see the panel's state from Home Assistant, over your local network only.
