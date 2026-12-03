@@ -93,7 +93,7 @@ Two other things mattered to me. I don't like seeing working equipment thrown aw
 
 - **It cannot reprogram your panel.** It only asks for the things a keypad can ask for -- arm, disarm, bypass a zone, restart the exit delay, raise a panic alarm -- and reads what the panel reports. Zones, users, codes, response types and options such as Auto Stay or the entry and exit delays are changed only at the panel, and nothing here can change how the panel behaves. Enrolling Home Assistant as an auxiliary keypad, during setup, is the one thing it adds to the panel.
 
-- **It is not a home automation controller.** With a Z-Wave module installed, the compatible panels can also control Z-Wave devices such as switches, thermostats and locks, and run their own scheduled events, rules and scenes. This integration does none of that. It covers the alarm system only, and it does not show, control or read the panel's Z-Wave devices. Home Assistant is the better place for your Z-Wave devices and home automation, with far more devices, features and flexibility than the panel offers.
+- **It is not a home automation controller.** With a Z-Wave module installed, the compatible panels can also control Z-Wave devices such as switches, thermostats and locks, and run their own scheduled events, rules and scenes. This integration does none of that. It covers the alarm functions only, and it does not show, control or read the panel's Z-Wave devices. Home Assistant is the better place for your Z-Wave devices and home automation, with far more devices, features and flexibility than the panel offers.
 
 - **It is independent.** This project is not affiliated with, endorsed by or supported by the manufacturer.
 
@@ -123,15 +123,15 @@ Everything is created automatically from what the panel reports. In Home Assista
 
 ## Compatible panels
 
-"Tested" means verified on a real panel by this project. Everything else is what the panels' own manuals say, not something that was tried, so treat it as a hint and please report what you find (see [Reporting a panel](#reporting-a-panel) below).
+"Tested" means verified on a real panel, either by this project or in a report from a user. Everything else is what the panels' own manuals say, not something that was tried, so treat it as a hint and please report what you find (see [Reporting a panel](#reporting-a-panel) below).
 
 | Panel | Status | What is known |
 | --- | --- | --- |
 | L5100, the SIA false-alarm-reduction variant, with an Ethernet communication module | **Tested** | Developed and tested on one. What has not been triggered on it yet is listed under [Known limitations](#known-limitations). |
 | L5100, standard (non-SIA) variant | Expected to work, not tested | Same panel; the manual differs in a few installer options the SIA variant fixes (for example Exit Warning and Power-Up In Previous can be changed). |
-| L5200, L5210 | Expected to work, not tested | Their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four mobile devices). They also have a native **Arm Night** mode that this integration does not map: its panel state code is unknown, so that state would show as `unknown`. **Firmware 9 and later (the L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them; the tested panel's firmware is older. Check your firmware version before you try. |
+| L5200, L5210 | Expected to work, not tested | Their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four devices). They also have a native **Arm Night** mode that this integration does not map: its panel state code is unknown, so that state would show as `unknown`. **Firmware 9 and later (the L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them; the tested panel's firmware is older. Check your firmware version before you try. |
 | L7000 | Expected to work, not tested | As the L5200 and L5210, with more zones and user codes. The firmware 9 caveat above applies to it too. |
-| L5000 | **Unlikely** | Its manuals describe no auxiliary (mobile device) keypads and no WiFi module, only Ethernet and GSM modules. It may not have the keypad slot this integration needs. |
+| L5000 | **Unlikely** | Its manuals describe no auxiliary keypads and no WiFi module, only Ethernet and GSM modules. It may not have the keypad slot this integration needs. |
 
 ### Reporting a panel
 
