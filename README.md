@@ -101,6 +101,8 @@ Two other things mattered to me. I don't like seeing working equipment thrown aw
 
 Everything is created automatically from what the panel reports. In Home Assistant you get:
 
+- **Instant response, with no cloud delay.** Arming, disarming and every sensor change show up in Home Assistant as soon as the panel reports them (usually within a fraction of a second), because the panel pushes each change over the local connection and nothing is polled (see [How data is updated](#how-data-is-updated)). Your arm and disarm commands go straight to the panel the same way.
+
 - **One alarm control panel** for the panel itself: arm, disarm and its state (described next).
 
 - **A binary sensor for every zone**, each in its own device (zones that share a transmitter, such as a key fob's buttons, are child devices of the transmitter's device, and the keypad's own panic zones sit under the panel's device), with diagnostic entities for the zone's settings and, on a wireless sensor, its battery, tamper and reporting state. A key fob's buttons are **event** entities instead, because a press is momentary. A motion zone also gets an **Occupancy** sensor (disabled by default) that covers the detector's sleep between transmissions. See [Zone sensors](#zone-sensors).
