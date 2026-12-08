@@ -199,21 +199,17 @@ When you have installed it, follow [Setup](#setup) to add the integration and en
 
 Home Assistant 2026.11 and newer has a built-in **Marketplace** (Settings, Marketplace), which also offers the updates when a new release is published.
 
-Bobcat Holler is waiting to be listed in the Marketplace's catalog. Until then, add it from its link. The first time, the Marketplace asks you to connect GitHub; the connection only reads public information.
+[![Open Bobcat Holler in your Home Assistant's Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Satisfying-Object&repository=bobcat-holler&category=integration)
 
-1. Open **Settings, Marketplace** and, in the upper-right corner, select **Add from link**.
+1. Select the button above to open Bobcat Holler in your Home Assistant's Marketplace, or open **Settings, Marketplace** and search for **Bobcat Holler**.
 
-2. Under **GitHub link**, enter `Satisfying-Object/bobcat-holler` and select **Add**.
+2. On its page, select **Install**, and confirm with **Install**.
 
-3. Select **Bobcat Holler** in the list to open its page, select **Install**, and confirm with **Install**.
-
-4. If the integration's setup page does not open by itself, restart Home Assistant.
-
-Once the catalog lists Bobcat Holler, the Marketplace treats it as a regular catalog entry; you don't have to do anything.
+3. If the integration's setup page does not open by itself, restart Home Assistant.
 
 ### Manually
 
-No Marketplace and no GitHub connection are needed, but you have to repeat this for every update, and Home Assistant will not tell you when one is available.
+No Marketplace is needed, but you have to repeat this for every update, and Home Assistant will not tell you when one is available.
 
 1. Download the latest release from the [releases page](https://github.com/Satisfying-Object/bobcat-holler/releases).
 
