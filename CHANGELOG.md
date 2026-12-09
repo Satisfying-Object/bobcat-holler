@@ -2,6 +2,13 @@
 
 All notable changes to Bobcat Holler are listed here, newest first. The version number is the one in the integration's `manifest.json`.
 
+## 0.1.2
+
+Documentation only: the integration itself is unchanged from 0.1.1. Home Assistant still asks for a restart after the update; it only updates the version number shown.
+
+- README: installation from the Marketplace catalog, now that Bobcat Holler is listed, with a button that opens it in your Home Assistant's Marketplace.
+- README: the dark logo now also shows in the Marketplace when the device is in dark mode.
+
 ## 0.1.1
 
 Documentation only: the integration itself is unchanged from 0.1.0.
