@@ -1,6 +1,6 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/dark_logo.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/dark_logo.svg">
     <img src="assets/brand/logo.svg" alt="Bobcat Holler" width="420">
   </picture>
 </p>
