@@ -22,7 +22,7 @@ This is an independent project. It is not affiliated with, endorsed by, or suppo
 >
 > - **An Away arming can end up as Stay.** The panel's *Auto Stay Arming* option (usually on) changes Away to Stay when nobody opens an exit door during the exit delay, and then the interior sensors are **not** armed. Home Assistant cannot prevent it; it shows `armed_home`, raises a repair notice and sets `auto_stay_converted`. See [Auto Stay](#auto-stay-caveat-an-away-arming-can-become-stay).
 >
-> - **It was developed and tested on one panel model and firmware.** Other models may behave differently; please open an issue with your findings. See [Compatible panels](#compatible-panels).
+> - **It was developed and tested on two panels, an L5100 and an L7000, each with one firmware version.** Other models may behave differently; please open an issue with your findings. See [Compatible panels](#compatible-panels).
 
 ## Contents
 
@@ -128,13 +128,28 @@ Everything is created automatically from what the panel reports. In Home Assista
 
 "Tested" means verified on a real panel, either by this project or in a report from a user. Everything else is what the panels' own manuals say, not something that was tried, so treat it as a hint and please report what you find (see [Reporting a panel](#reporting-a-panel) below).
 
-| Panel | Status | What is known |
-| --- | --- | --- |
-| L5100, the SIA false-alarm-reduction variant, with an Ethernet communication module | **Tested** (firmware `06.00225`, product id `DE`) | Developed and tested on one. What has not been triggered on it yet is listed under [Known limitations](#known-limitations). |
-| L5100, standard (non-SIA) variant | Expected to work, not tested | Same panel; the manual differs in a few installer options the SIA variant fixes (for example Exit Warning and Power-Up In Previous can be changed). |
-| L5200, L5210 | Expected to work, not tested | Their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four devices). They also have a native **Arm Night** mode, which was only tested on the L7000 (see [Arm modes](#the-alarm-control-panel)). **Firmware 9 and later (the L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them; the tested panel's firmware is older. Check your firmware version before you try. |
-| L7000, over WiFi | **Tested** (firmware `07.00700`, product id `010E`) | Tested on one. It has more zones and user codes than the others, a native **Arm Night** mode and more chime sounds. The firmware 9 caveat above applies to it too: a version from 9 on was not tested. |
-| L5000 | **Unlikely** | Its manuals describe no auxiliary keypads and no WiFi module, only Ethernet and GSM modules. It may not have the keypad slot this integration needs. |
+| Panel | Status | Tested firmware | Product ID | Tested connection | Night Stay mode |
+| --- | --- | --- | --- | --- | --- |
+| **L5100** (SIA variant) | **Tested** | `06.00225` | `DE` | Ethernet | No |
+| **L5100** (standard variant) | Expected to work | – | – | – | No |
+| **L5200** | Expected to work | – | – | – | Yes |
+| **L5210** | Expected to work | – | – | – | Yes |
+| **L7000** | **Tested** | `07.00700` | `010E` | WiFi | Yes |
+| **L5000** | **Unlikely to work** | – | – | – | No |
+
+A dash means not known, because nobody has tested that panel yet.
+
+- **L5100:** the SIA variant is the one with false-alarm reduction. The standard variant's manual differs in a few installer options that the SIA variant fixes (for example, Exit Warning and Power-Up In Previous can be changed). What has not been triggered yet on the tested panel is listed under [Known limitations](#known-limitations).
+
+- **L5200 and L5210:** their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four devices).
+
+- **L7000:** it has more zones, user codes and chime sounds than the others.
+
+- **L5000:** its manuals describe no auxiliary keypads and no WiFi module, only Ethernet and GSM modules. It may not have the keypad slot this integration needs.
+
+- **Night Stay** is the panel's own night mode. It was only tested on the L7000 (see [Arm modes](#the-alarm-control-panel)).
+
+> **Firmware 9 and later (L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them either. No version from 9 on was tested. Check your firmware version before you try.
 
 ### Reporting a panel
 
