@@ -19,7 +19,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 
-from .const import DOMAIN
+from .const import CONF_NATIVE_NIGHT, DOMAIN
 from .control import async_arm, async_disarm
 from .models import BobcatHollerConfigEntry
 from .partition import Arm, PartitionView, interpret
@@ -57,7 +57,7 @@ def home_assistant_state(view: PartitionView) -> AlarmControlPanelState | None:
             if view.instant:
                 return AlarmControlPanelState.ARMED_VACATION
             return AlarmControlPanelState.ARMED_AWAY
-        if view.instant:
+        if view.instant or view.arm is Arm.NIGHT:
             return AlarmControlPanelState.ARMED_NIGHT
         return AlarmControlPanelState.ARMED_HOME
     if view.disarmed:
@@ -80,8 +80,8 @@ class BobcatHollerAlarmPanel(AlarmControlPanelEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_should_poll = False
-    # Arming never needs a code unless Quick Arm is off on the panel.  Disarming does, so when no
-    # code is stored (see __init__) Home Assistant shows its keypad.
+    # Disarming needs a code, so when none is stored (see __init__) Home Assistant shows its keypad.
+    # Whether arming needs one too is kept up to date in ``_recompute``.
     _attr_code_arm_required = False
     _attr_supported_features = (
         AlarmControlPanelEntityFeature.ARM_HOME
@@ -146,6 +146,12 @@ class BobcatHollerAlarmPanel(AlarmControlPanelEntity):
         self._track_auto_stay(self._view, view)
         if self._auto_stay_converted != converted and self.hass is not None:
             self._sync_auto_stay_issue()
+        # With no stored code, arming can do without one only while the panel's Quick Arm option is
+        # known to be on (quick-arming with the option off reboots the panel).
+        options = self._client.status.options
+        self._attr_code_arm_required = self._stored_code is None and not (
+            options is not None and options.quick_arm
+        )
         self._view = view
         self._state = None if self._view is None else home_assistant_state(self._view)
         if self.hass is not None:
@@ -346,7 +352,10 @@ class BobcatHollerAlarmPanel(AlarmControlPanelEntity):
         await self._run(async_arm(self._client, Arm.STAY, self._code(code)))
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
-        """Night = Stay Instant (stay, no entry delay)."""
+        """Night = Stay Instant (stay, no entry delay), or the panel's own Night Stay by option."""
+        if self._entry.options.get(CONF_NATIVE_NIGHT):
+            await self._run(async_arm(self._client, Arm.NIGHT, self._code(code)))
+            return
         await self._run(async_arm(self._client, Arm.STAY, self._code(code), instant=True))
 
     async def async_alarm_arm_vacation(self, code: str | None = None) -> None:

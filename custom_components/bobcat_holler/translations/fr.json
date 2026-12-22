@@ -1,6 +1,6 @@
 {
   "config": {
-    "flow_title": "Panneau d'alarme ({host})",
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Connexion au panneau d'alarme",
@@ -147,11 +147,17 @@
     "invalid_code": {
       "message": "Le panneau a refusé le code d'alarme stocké. Ouvrez l'intégration et saisissez le code actuel."
     },
+    "invalid_typed_code": {
+      "message": "Le panneau a refusé le code que vous avez saisi."
+    },
     "not_ready": {
       "message": "Le panneau n'est pas prêt à armer ({mode}) : une zone est ouverte ou en défaut. Fermez-la d'abord."
     },
     "already_armed": {
       "message": "Le panneau est déjà armé. Désarmez-le avant d'armer {mode}."
+    },
+    "in_programming": {
+      "message": "Le panneau est en programmation. Réessayez une fois celle-ci terminée."
     },
     "arm_failed": {
       "message": "Le panneau ne s'est pas armé ({mode}). Vérifiez s'il y a des zones ouvertes ou des défectuosités."
@@ -184,7 +190,13 @@
       "message": "Le panneau est armé. Désarmez-le pour faire taire une alarme."
     },
     "clear_alarm_failed": {
-      "message": "Le panneau n'a pas effacé l'alarme. Vérifiez le code stocké et le panneau."
+      "message": "Le panneau affiche toujours une alarme, une erreur de sortie ou un problème de capteur ou de sabotage après la demande d'effacement. Vérifiez le panneau."
+    },
+    "chime_not_now": {
+      "message": "Le carillon du panneau ne peut être modifié que lorsque le panneau est désarmé et n'est ni en programmation ni en test."
+    },
+    "chime_failed": {
+      "message": "Le panneau n'a pas modifié son carillon."
     },
     "not_in_exit_delay": {
       "message": "Le délai de sortie n'est pas en cours. Le redémarrage n'est possible que pendant le compte à rebours du panneau après l'armement."
@@ -239,7 +251,14 @@
     },
     "code_lockout": {
       "title": "Trop de codes d'alarme erronés",
-      "description": "Plusieurs codes erronés ont été envoyés au panneau d'alarme par Home Assistant ; les codes saisis sont donc refusés pendant quelques minutes. Si ce n'était pas vous, quelqu'un ayant accès à Home Assistant essaie peut-être de deviner le code : vérifiez qui peut utiliser ses actions et changez le code sur le panneau."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Trop de codes d'alarme erronés",
+            "description": "Plusieurs codes erronés ont été envoyés au panneau d'alarme par Home Assistant ; les codes saisis ont donc été refusés pendant un certain temps. Cela s'est produit à ces moments (entre parenthèses, le nombre de codes erronés) :\n\n{events}\n\nSi ce n'était pas vous, quelqu'un ayant accès à Home Assistant essaie peut-être de deviner le code : vérifiez qui peut utiliser ses actions et changez le code sur le panneau.\n\nSélectionnez Valider pour fermer cet avis. Il réapparaîtra si cela se reproduit."
+          }
+        }
+      }
     },
     "low_battery_not_bypassed": {
       "title": "{zone} a une batterie faible (non contournée)",
@@ -255,7 +274,7 @@
         "step": {
           "confirm": {
             "title": "Clavier supprimé ?",
-            "description": "L'intégration a été supprimée, mais le panneau affiche toujours Home Assistant comme clavier, ce qui occupe l'un de ses quatre emplacements de clavier. Sur le panneau ({host}), ouvrez Outils, entrez le code maître, sélectionnez Clavier, repérez l'entrée dont l'ID se termine par {keypad_id} et supprimez-la. Faites-le maintenant que l'intégration a disparu : si Home Assistant était encore connecté pendant que l'écran Clavier du panneau est ouvert, le panneau l'enregistrerait de nouveau.\n\nChoisissez Valider une fois l'entrée supprimée sur le panneau ; cet avis disparaît alors."
+            "description": "L'intégration a été supprimée, mais le panneau affiche toujours Home Assistant comme clavier, ce qui occupe l'un de ses quatre emplacements de clavier. Sur le panneau ({host}), ouvrez Outils, entrez le code maître, sélectionnez Clavier, repérez l'entrée {keypad_id} (les deux paires sont la fin de son ID) et supprimez-la. Faites-le maintenant que l'intégration a disparu : si Home Assistant était encore connecté pendant que l'écran Clavier du panneau est ouvert, le panneau l'enregistrerait de nouveau.\n\nChoisissez Valider une fois l'entrée supprimée sur le panneau ; cet avis disparaît alors."
           }
         }
       }
@@ -271,14 +290,16 @@
           "auto_bypass_low_battery": "Contourner les zones qui signalent une batterie faible",
           "allow_panic_buttons": "Autoriser les boutons de panique",
           "auto_bypass_perimeter": "Contourner aussi les zones périmétriques et d'entrée",
-          "motion_hold": "Maintien de mouvement (secondes)"
+          "motion_hold": "Maintien de mouvement (secondes)",
+          "native_night_stay": "Nuit arme le mode nuit du panneau"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Activée, une zone qui disparaît du panneau est supprimée de Home Assistant avec son appareil.",
           "auto_bypass_low_battery": "Activée, un capteur sans fil intérieur (que le panneau traite comme Int. Esclave ou Int. avec délai, comme un détecteur de mouvement dans la maison) qui signale une batterie faible est contourné dès que le panneau est désarmé, puis après chaque désarmement jusqu'au remplacement de la batterie. Le panneau ignore les contournements lorsqu'il est armé ; un capteur qui le signale en pleine nuit est donc contourné au désarmement suivant. L'inconvénient : une zone contournée n'est pas surveillée quand le panneau est armé. Les portes et fenêtres ne sont contournées qu'avec l'option suivante ; les zones d'incendie, de monoxyde de carbone, de panique et 24 heures ne le sont jamais. Nécessite le code stocké ; elle n'est donc pas proposée si vous saisissez le code à chaque fois.",
           "allow_panic_buttons": "Activée, trois boutons (Feu, Médical, Police) sont créés, chacun désactivé jusqu'à ce que vous l'activiez. Appuyer sur l'un d'eux déclenche une VRAIE alarme : les sirènes retentissent et le panneau prévient la station de surveillance. Effacez-la avec le bouton Effacer les alarmes et l'antisabotage ou en désarmant. Laissez cette option désactivée sauf besoin.",
           "auto_bypass_perimeter": "Seulement avec l'option précédente. Par défaut, seules les zones intérieures (Int. Esclave ou Int. avec délai, comme un détecteur de mouvement dans la maison) sont contournées pour une batterie faible. Activée, toute autre zone pouvant être contournée l'est aussi : portes, fenêtres et tout capteur réglé sur une réponse périmétrique ou d'entrée, détecteurs de mouvement compris. Soyez prudent : un signalement de batterie faible est un message radio qu'une personne proche pourrait falsifier, et une zone ainsi contournée peut être un accès non protégé quand le panneau est armé.",
-          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez."
+          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez.",
+          "native_night_stay": "Par défaut, Armer la nuit arme Stay Instant (à domicile sans délai d'entrée), que possèdent tous les panneaux compatibles. Activée, cette option arme à la place le mode nuit propre au panneau (Night Stay) : à domicile, plus les détecteurs de mouvement intérieurs réglés sur Arm Night = Yes sur le panneau. Uniquement pour un panneau qui propose Night Stay, avec au moins un détecteur de mouvement réglé ainsi. Testé uniquement sur le L7000."
         }
       },
       "init_no_code": {
@@ -287,12 +308,14 @@
         "data": {
           "auto_remove_deleted_zones": "Supprimer les entités des zones supprimées",
           "allow_panic_buttons": "Autoriser les boutons de panique",
-          "motion_hold": "Maintien de mouvement (secondes)"
+          "motion_hold": "Maintien de mouvement (secondes)",
+          "native_night_stay": "Nuit arme le mode nuit du panneau"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Activée, une zone qui disparaît du panneau est supprimée de Home Assistant avec son appareil.",
           "allow_panic_buttons": "Activée, trois boutons (Feu, Médical, Police) sont créés, chacun désactivé jusqu'à ce que vous l'activiez. Appuyer sur l'un d'eux déclenche une VRAIE alarme : les sirènes retentissent et le panneau prévient la station de surveillance. Effacez-la avec le bouton Effacer les alarmes et l'antisabotage ou en désarmant. Laissez cette option désactivée sauf besoin.",
-          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez."
+          "motion_hold": "Combien de temps le capteur d'Occupation d'une zone de mouvement reste activé après le dernier mouvement signalé par le panneau. Un détecteur de mouvement sans fil se met en veille environ trois minutes après chaque transmission pour économiser sa pile ; pendant l'essentiel de ce temps la zone est donc lue comme fermée quel que soit le mouvement : le off du capteur de Mouvement signifie seulement que rien n'a été transmis, jamais que la pièce est vide. Le capteur d'Occupation reste activé pendant ce trou, et le maintien repart à chaque mouvement signalé. La valeur par défaut dépasse un peu les trois minutes, pour que quelqu'un qui continue de bouger ne soit pas brièvement considéré comme parti. Mettez 0 pour désactiver le maintien : le capteur d'Occupation suit alors exactement la zone. Les capteurs d'Occupation sont désactivés jusqu'à ce que vous activiez ceux que vous voulez.",
+          "native_night_stay": "Par défaut, Armer la nuit arme Stay Instant (à domicile sans délai d'entrée), que possèdent tous les panneaux compatibles. Activée, cette option arme à la place le mode nuit propre au panneau (Night Stay) : à domicile, plus les détecteurs de mouvement intérieurs réglés sur Arm Night = Yes sur le panneau. Uniquement pour un panneau qui propose Night Stay, avec au moins un détecteur de mouvement réglé ainsi. Testé uniquement sur le L7000."
         }
       }
     }
@@ -303,7 +326,7 @@
         "name": "Alimentation CA"
       },
       "panel_battery": {
-        "name": "Batterie de secours faible"
+        "name": "Batterie de secours"
       },
       "panel_tamper": {
         "name": "Sabotage du couvercle"
@@ -325,6 +348,9 @@
       },
       "zone_tamper": {
         "name": "Antisabotage"
+      },
+      "panel_silent_alarm": {
+        "name": "Alarme silencieuse"
       },
       "panel_connected": {
         "name": "Connecté"
@@ -379,6 +405,9 @@
       }
     },
     "switch": {
+      "panel_chime": {
+        "name": "Carillon"
+      },
       "zone_bypass": {
         "name": "Contournement"
       }
@@ -436,6 +465,9 @@
       },
       "zone_device_type": {
         "name": "Type d'appareil"
+      },
+      "zone_chime_sound": {
+        "name": "Son du carillon"
       },
       "zone_user": {
         "name": "Numéro d'utilisateur"

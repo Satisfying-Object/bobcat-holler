@@ -68,6 +68,7 @@ This is an independent project. It is not affiliated with, endorsed by, or suppo
 - [Troubleshooting](#troubleshooting)
   - [Reporting a problem](#reporting-a-problem)
 - [Known limitations](#known-limitations)
+- [Known panel firmware issues](#known-panel-firmware-issues)
 - [Safety and disclaimer](#safety-and-disclaimer)
 - [Trademarks](#trademarks)
 - [License](#license)
@@ -109,6 +110,8 @@ Everything is created automatically from what the panel reports. In Home Assista
 
 - **A Bypass switch** for each zone that can safely be bypassed. See [Bypass switches](#bypass-switches).
 
+- **A Chime switch** for the panel-wide chime, disabled by default. See [the alarm control panel](#the-alarm-control-panel).
+
 - **Buttons** on the panel's device: Restart exit delay, Clear all bypasses and Clear alarms and tamper, and the optional Fire, Medical and Police panic buttons (off by default).
 
 - **Diagnostics for the panel**: power, backup battery, case tamper and trouble (with three more trouble sensors off by default: radio jamming, phone line cut, communication failure), what the panel is doing (programming mode, message waiting ...), connection, address, keypad ID and Product ID (see [Panel status and troubles](#panel-status-and-troubles)) and how it is set up (see [Panel settings](#panel-settings-diagnostics-disabled-by-default)).
@@ -127,23 +130,23 @@ Everything is created automatically from what the panel reports. In Home Assista
 
 | Panel | Status | What is known |
 | --- | --- | --- |
-| L5100, the SIA false-alarm-reduction variant, with an Ethernet communication module | **Tested** | Developed and tested on one. What has not been triggered on it yet is listed under [Known limitations](#known-limitations). |
+| L5100, the SIA false-alarm-reduction variant, with an Ethernet communication module | **Tested** (firmware `06.00225`, product id `DE`) | Developed and tested on one. What has not been triggered on it yet is listed under [Known limitations](#known-limitations). |
 | L5100, standard (non-SIA) variant | Expected to work, not tested | Same panel; the manual differs in a few installer options the SIA variant fixes (for example Exit Warning and Power-Up In Previous can be changed). |
-| L5200, L5210 | Expected to work, not tested | Their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four devices). They also have a native **Arm Night** mode that this integration does not map: its panel state code is unknown, so that state would show as `unknown`. **Firmware 9 and later (the L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them; the tested panel's firmware is older. Check your firmware version before you try. |
-| L7000 | Expected to work, not tested | As the L5200 and L5210, with more zones and user codes. The firmware 9 caveat above applies to it too. |
+| L5200, L5210 | Expected to work, not tested | Their manuals describe the same enrollment of auxiliary keypads as the L5100's (up to four devices). They also have a native **Arm Night** mode, which was only tested on the L7000 (see [Arm modes](#the-alarm-control-panel)). **Firmware 9 and later (the L5200, L5210 and L7000, not the L5100):** a reseller reports that the manufacturer's app stopped working with these versions, so keypad enrollment may not work on them; the tested panel's firmware is older. Check your firmware version before you try. |
+| L7000, over WiFi | **Tested** (firmware `07.00700`, product id `010E`) | Tested on one. It has more zones and user codes than the others, a native **Arm Night** mode and more chime sounds. The firmware 9 caveat above applies to it too: a version from 9 on was not tested. |
 | L5000 | **Unlikely** | Its manuals describe no auxiliary keypads and no WiFi module, only Ethernet and GSM modules. It may not have the keypad slot this integration needs. |
 
 ### Reporting a panel
 
 If your panel is not marked **Tested**, a report helps everyone who has the same model. Open an issue with the **Panel report** template, which asks for:
 
-- the model, the firmware version and the `Product ID` (both are on the Alarm panel device page). The `Product ID` is the one most worth sending: which ID belongs to which model is known only for the tested L5100 (it reports `DE`), and each report with a model and its `Product ID` helps build that list;
+- the model, the firmware version and the `Product ID` (both are on the Alarm panel device page). The `Product ID` is the one most worth sending: which ID belongs to which model is known only for the tested L5100 (it reports `DE`) and L7000 (`010E`), and each report with a model and its `Product ID` helps build that list;
 
 - whether setup and enrollment worked, and whether arming, the zones and the diagnostics look right;
 
 - the **diagnostics download**, which shows how your panel is set up and what it reports (see [Reporting a problem](#reporting-a-problem) for how to get it and what it leaves out);
 
-- for a model with an Arm Night or another extra mode: arm it from the panel and note what the `panel_state` attribute shows (the known values are in [the values of `panel_state`](#the-values-of-panel_state)).
+- for a model with an extra arming mode: arm it from the panel and note what the `panel_state` attribute shows (the known values are in [the values of `panel_state`](#the-values-of-panel_state)).
 
 ## Requirements
 
@@ -256,7 +259,7 @@ The panel has several kinds of code, and they behave differently:
 
 - **Never use the Duress code.** The panel acts normally but silently reports a duress event to the monitoring station every time it is used for any operation, so every arm or disarm from Home Assistant would send one. (From the panel's manuals. It was deliberately not tested: a test would call out the monitoring station.)
 
-- **Do not use the Babysitter or Installer code.** The panel's manuals say it does not let them disarm a system unless that same code armed it, and that they cannot disarm a system armed by Quick Arm (neither was tested here). Home Assistant arms with Quick Arm whenever the panel allows it (the panel's *Quick Arm* option), and only uses your code to arm when that option is off.
+- **Do not use the Babysitter or Installer code.** The panel's manuals say it does not let them disarm a system unless that same code armed it, and that they cannot disarm a system armed by Quick Arm (neither was tested here). Home Assistant arms with your code whenever it has one (stored or typed), and uses Quick Arm only when it has none and the panel's *Quick Arm* option is on.
 
 ## Storing the code, or typing it each time
 
@@ -264,15 +267,15 @@ When you add the integration you choose how the user code is handled, and **Reco
 
 |  | **Store the code** (default) | **Ask each time** |
 | --- | --- | --- |
-| Arm (Home, Away, Night, Vacation) with Quick Arm enabled | no code needed | no code needed |
+| Arm (Home, Away, Night, Vacation) with Quick Arm enabled | uses the stored code | no code needed; a typed code is used if you give one |
 | Arm (Home, Away, Night, Vacation) without Quick Arm enabled | uses the stored code | Home Assistant's keypad asks for it |
 | Disarm | uses the stored code | Home Assistant's keypad asks for it |
-| Restart exit delay and panic buttons | no code needed | no code needed |
+| Restart exit delay and panic buttons, Chime switch | no code needed | no code needed |
 | Bypass switches, Clear all bypasses and Clear alarms and tamper buttons | uses the stored code | not created; use the [actions below](#actions-that-require-the-user-code) |
 | Automations that disarm | work as they are | must pass the code themselves |
 | Code kept in Home Assistant | encrypted, with its own key file (see [Security](#security-the-code-the-key-and-what-is-stored)) | not kept, and no key either |
 
-- With Quick Arm off and no code stored, you get a clear "code required" message; the code can be typed on the alarm card's keypad or passed to the arm action.
+- With Quick Arm off and no code stored, arming needs a code: type it on the alarm card's keypad or pass it to the arm action. Without one nothing is sent to the panel.
 
 - In ask-each-time mode the code is checked **against the panel** before anything is sent, every time. A wrong code is reported and nothing is changed. Because nothing is stored there is also no "re-enter the code" prompt.
 
@@ -312,27 +315,27 @@ Home Assistant has its own fixed set of alarm states, and they do not line up on
 | Disarmed (ready, not ready, or with zones bypassed) | `disarmed` |
 | Armed stay | `armed_home` |
 | Armed away | `armed_away` |
-| Armed stay instant (no entry delay) | `armed_night` |
+| Armed stay instant (no entry delay), or armed in the panel's own Night Stay | `armed_night` |
 | Armed away instant (no entry delay) | `armed_vacation` |
 | Countdown after arming (exit delay) | `arming` |
 | Countdown while armed (entry delay) | `pending` |
 | An alarm is being reported | `triggered` |
 | A panel state this integration does not know | `unknown` |
 
-**Arm modes.** The same states show however the panel was armed (keypad, key fob or app): **Arm home** is Stay, **Arm away** is Away, **Arm night** is **Stay Instant** and **Arm vacation** is **Away Instant**. Instant removes only the *entry* delay: the exit delay still runs so you can leave.
+**Arm modes.** The same states show however the panel was armed (keypad, key fob or app): **Arm home** is Stay, **Arm away** is Away, **Arm night** is **Stay Instant** and **Arm vacation** is **Away Instant**. Instant removes only the *entry* delay: the exit delay still runs so you can leave. Newer panels also have their own night mode, **Night Stay**: Stay, plus the interior motion sensors whose *Arm Night* setting on the panel is Yes. It shows as `armed_night` too, and the option **Night arms the panel's Night Stay** makes **Arm night** arm it (see [Configuration](#configuration)). It was tested on an L7000 only.
 
 **Attributes.** Besides its state (disarmed, armed away, and so on), an entity in Home Assistant can carry extra facts about it, called *attributes*. You can read them in the entity's detail dialog (open the entity and expand **Attributes**) and use them in automations: in a template, for example `{{ state_attr('alarm_control_panel.alarm_panel', 'countdown') }}`, or in a **State** condition or trigger with an attribute chosen. The alarm control panel has these:
 
 | Attribute | What it tells you |
 | --- | --- |
 | `panel_state` | the panel's own two-letter state code, as it sends it (see [the values](#the-values-of-panel_state)) |
-| `countdown` | seconds left in the exit or entry delay; empty when there is no countdown |
+| `countdown` | seconds left in the exit or entry delay; empty when there is no countdown. The panel reports it only about every 8 seconds, so it goes down in steps, and Home Assistant's standard alarm card does not show it (the time it can show next to `pending` counts up, from when the state began) |
 | `ready_to_arm` | the panel is ready to arm Away (no zone open); empty while the panel is armed |
 | `ready_to_arm_stay` | the panel is ready to arm Stay (a panel with only interior zones open can still arm Stay but not Away); empty while the panel is armed |
 | `instant` | the arming is an Instant one (no entry delay) |
 | `zones_bypassed` | at least one zone is bypassed |
 | `zones_faulted` | at least one zone is open or faulted |
-| `chime_enabled` | the panel's chime **setting**, whether the system is armed or not; empty until the panel's settings have been read. The panel only allows the setting to be changed while it is disarmed, so this cannot drift while the system is armed. It does not tell you whether a particular door will beep: that also needs that zone's own `Chime` setting, which is a separate layer (see [Zone sensors](#zone-sensors)). It is also a [panel setting diagnostic](#panel-settings-diagnostics-disabled-by-default) |
+| `chime_enabled` | the panel's chime **setting**, whether the system is armed or not; empty until the panel's settings have been read. A change shows at once. The panel only allows the setting to be changed while it is disarmed, so this cannot drift while the system is armed. It does not tell you whether a particular door will beep: that also needs that zone's own `Chime` setting, which is a separate layer (see [Zone sensors](#zone-sensors)). It is also a [panel setting diagnostic](#panel-settings-diagnostics-disabled-by-default) |
 | `exit_delay` | how long you have to leave after arming Away, in seconds; empty until the panel's settings have been read. It is also a [panel setting diagnostic](#panel-settings-diagnostics-disabled-by-default) |
 | `entry_delay_1` | how long an opened entry door waits before it becomes an alarm, in seconds, for the zones set to the first entry delay |
 | `entry_delay_2` | the same, for the zones set to the second entry delay |
@@ -340,11 +343,11 @@ Home Assistant has its own fixed set of alarm states, and they do not line up on
 | `auto_stay` | the panel's *Auto Stay Arming* setting: an Away arming becomes Stay when nobody leaves (see [Auto Stay caveat](#auto-stay-caveat-an-away-arming-can-become-stay)) |
 | `quick_arm` | the panel allows arming without a code |
 | `quick_exit` | the panel offers Quick Exit |
-| `restart_exit_time` | the panel allows the exit delay to be restarted once |
+| `restart_exit_time` | the panel's screen offers one restart of the exit delay |
 | `display_exit_time` | the panel shows the exit countdown |
 | `display_alarm_cancel` | the panel displays a canceled alarm |
 | `alarm_types` | empty unless an alarm went off: then the kinds of alarm (burglary, fire, ...), as a list. Stays filled while the alarm is only remembered, until a second disarm clears it |
-| `alarm_zones` | the names of the zones that went off, as a list. A panic key (Fire, Medical, Police) raises an ordinary alarm that the panel reports as burglary type, so this is where the zone that went off shows (for example `Medical`) |
+| `alarm_zones` | the names of the zones that went off, as a list. A panic key raises an ordinary alarm: the panel reports Fire as fire type, and Medical and Police as burglary type, so this is where the zone that went off shows (for example `Medical`) |
 | `alarm_in_memory` | an alarm was silenced by a disarm and is only remembered; a second disarm clears it |
 | `exit_error` | an exit door was left open when the exit delay ended; the panel remembers the error until it is cleared |
 | `test_mode` | which of the panel's test modes is running: `walk`, `rf_sniffer` or `go_no_go`; empty when none is (see [the values of `panel_state`](#the-values-of-panel_state)) |
@@ -377,15 +380,16 @@ The code says what the panel is, and `countdown` says whether a delay is running
 | `ST` | armed Stay | `armed_home` |
 | `AW` | armed Away | `armed_away` |
 | `SI` | armed Stay Instant (no entry delay) | `armed_night` |
+| `NS` | armed Night Stay, the panel's own night mode (seen on an L7000) | `armed_night` |
 | `AI` | armed Away Instant (no entry delay) | `armed_vacation` |
 | `PM` | someone is in the panel's programming screens, which only open while the panel is disarmed | `disarmed` |
 | `DW` | the panel's **Walk Test** is running | `disarmed` |
 | `DS` | the panel's **RF Sniffer Test** is running | `disarmed` |
 | `DG` | the panel's **Go/No-Go Test** is running | `disarmed` |
 
-While a test runs, the panel keeps re-sending its state code every 8 seconds, as it does at any other time (that repeat is its ordinary heartbeat, seen while the panel is idle too, and the integration ignores a repeat that says nothing new). What the test adds is an extra push when something happens -- entering the mode, or a sensor reporting. While one runs the panel may not protect its fire and panic zones (its installation guide says they are only restored when the test ends), but Home Assistant shows `disarmed`. The `test_mode` attribute names the test that is running, so an automation can react to it. The Walk Test and the Go/No-Go Test stop by themselves after a few hours; the **RF Sniffer Test never does**, so if it has been running for 15 minutes Home Assistant shows a repair notice, "The panel's RF Sniffer Test has been running for a long time", which goes away when the panel leaves the test.
+While a test runs, the panel keeps re-sending its state code every 8 seconds, as it does at any other time (that repeat is its ordinary heartbeat, seen while the panel is idle too, and the integration ignores a repeat that says nothing new). What the test adds is an extra push when the test starts and, in the Walk Test, when a sensor opens. The RF Sniffer Test and the Go/No-Go Test do not report sensors to Home Assistant at all (seen on an L7000). The zones are not read again until the test ends, because during the RF Sniffer Test the panel calls every zone it has not heard yet open. If Home Assistant starts or the integration reloads during that test, the zones show `unknown` until it ends. While one runs the panel may not protect its fire and panic zones (its installation guide says they are only restored when the test ends), but Home Assistant shows `disarmed`. The panel can still be armed from Home Assistant during a test, and arming ends the test (tested with all three tests on an L7000). That is on purpose: refusing could leave the house unarmed. The `test_mode` attribute names the test that is running, so an automation can react to it. The Walk Test and the Go/No-Go Test stop by themselves after a few hours; the **RF Sniffer Test never does**, so if it has been running for 15 minutes Home Assistant shows a repair notice, "The panel's RF Sniffer Test has been running for a long time", which goes away when the panel leaves the test.
 
-A panel model with other states (a native Arm Night mode, for example) may send a code that is not in this table: it shows as `unknown`, and the `panel_state` attribute tells you which code it was (please report it, see [Reporting a panel](#reporting-a-panel)).
+A panel model with other states may send a code that is not in this table: it shows as `unknown`, and the `panel_state` attribute tells you which code it was (please report it, see [Reporting a panel](#reporting-a-panel)).
 
 **Behavior worth knowing:**
 
@@ -395,7 +399,9 @@ A panel model with other states (a native Arm Night mode, for example) may send 
 
 - Switching between away and stay needs a disarm in between.
 
-- The **Restart exit delay** button (on the panel's device) is the panel's own Restart button: while the exit delay counts down after arming, it sets the countdown back to its full length so someone can still leave. The panel allows **one** restart per arming and only when its *Restart Exit Time* option is on, so the button is unavailable at any other time. It only restarts the countdown; it does not count as leaving, so it does not stop *Auto Stay* (see [Auto Stay caveat](#auto-stay-caveat-an-away-arming-can-become-stay)).
+- The **Chime** switch (on the panel's device, disabled by default) turns the panel-wide chime on and off, like the chime button on the panel's own screen. It needs no code. The panel only accepts a change while it is disarmed (ready or not); while it is armed, in programming or in a test mode the switch keeps showing the setting and refuses a change with a clear message. Each door also has its own chime setting, which this switch does not touch. Tested on an L7000 only.
+
+- The **Restart exit delay** button (on the panel's device) is the panel's own Restart button: while the exit delay counts down after arming, it sets the countdown back to its full length so someone can still leave. The panel's own screen allows **one** restart per arming, and this integration keeps to that. It also works only when the panel's *Restart Exit Time* option is on, so the button is unavailable at any other time. It only restarts the countdown; it does not count as leaving, so it does not stop *Auto Stay* (see [Auto Stay caveat](#auto-stay-caveat-an-away-arming-can-become-stay)).
 
 - Disarming also clears all zone bypasses, any remembered alarm and latched troubles such as a tamper (that is how the panel works), so calling disarm on an already-disarmed panel is how you clear those. A remembered alarm or a sensor's tamper needs two disarms (the first acknowledges, the second clears); the panel's own case tamper cleared with one, and a power failure clears by itself when power returns.
 
@@ -403,7 +409,7 @@ A panel model with other states (a native Arm Night mode, for example) may send 
 
 - If the stored code stops working (for example you changed it on the panel), Home Assistant asks you for the new one.
 
-- **Silent alarms and duress are deliberately not shown anywhere.** They exist so that nobody standing at the panel knows help was called, and a wall-mounted dashboard would reveal them.
+- **Silent alarms and duress are deliberately not shown.** They exist so that nobody standing at the panel knows help was called, and a wall-mounted dashboard would reveal them. The one exception is yours to make: the **Silent alarm** diagnostic sensor of the **Alarm panel** device, disabled by default, is on while the panel reports a silent alarm from any zone. If you enable it, keep it off any dashboard that others can see. Duress has no sensor at all.
 
 ### The values of `troubles`
 
@@ -458,7 +464,7 @@ These read-only diagnostic entities report how the panel itself is set up. They 
 | **Auto stay arming** | `auto_stay` | an Away arming becomes Stay when nobody leaves (see [Auto Stay caveat](#auto-stay-caveat-an-away-arming-can-become-stay)) |
 | **Quick arm** | `quick_arm` | the panel allows arming without a code |
 | **Quick exit** | `quick_exit` | the panel offers Quick Exit |
-| **Restart exit time** | `restart_exit_time` | the panel allows the exit delay to be restarted once |
+| **Restart exit time** | `restart_exit_time` | the panel's screen offers one restart of the exit delay |
 | **Display exit time** | `display_exit_time` | the panel shows the exit countdown |
 | **Display alarm cancel** | `display_alarm_cancel` | the panel displays a canceled alarm |
 | **Exit delay** | `exit_delay` | how long you have to leave after arming Away, in seconds |
@@ -468,7 +474,7 @@ These read-only diagnostic entities report how the panel itself is set up. They 
 
 The **Alarm report delay** is the least proven of these: reading it needs a request that has only ever been tried on the tested panel (see [Compatible panels](#compatible-panels)). Every compatible model's manual lists the setting, so it should be there, but whether the other panels answer for it the same way has not been checked by anyone. If this one entity stays empty once the others have filled in, your panel did not answer for it; the rest are unaffected, and a [panel report](#reporting-a-panel) would be useful.
 
-The panel does not push a change to any of them, so they are read again whenever the panel leaves programming mode and every 15 minutes (see [How data is updated](#how-data-is-updated)).
+The panel does not push a change to any of them except the chime, so they are read again whenever the panel leaves programming mode and every 15 minutes (see [How data is updated](#how-data-is-updated)).
 
 ## Panel status and troubles
 
@@ -478,7 +484,7 @@ Diagnostic sensors in the alarm panel's device report the panel's troubles early
 | --- | --- | --- | --- |
 | **Trouble** | the list itself | yes | the panel reports any trouble, in either of the two messages that carry one. The list is non-empty exactly when this sensor is on |
 | **AC power** | `ac_loss` | yes | AC power is present -- off means a power failure. Note the opposite sense: the entity reports power, the list names the failure |
-| **Backup battery low** | `low_battery` | yes | the panel's backup battery is low |
+| **Backup battery** | `low_battery` | yes | the panel's backup battery is low |
 | **Case tamper** | `cover_tamper` | yes | the panel's case was opened (stays on until cleared by a disarm) |
 | **Radio jamming** | `rf_jam` | no | the panel detects interference on the frequency its wireless sensors use |
 | **Phone line cut** | `phone_line_cut` | no | the panel reports its telephone line as cut |
@@ -488,7 +494,7 @@ Diagnostic sensors in the alarm panel's device report the panel's troubles early
 
 The `troubles` attribute is the wider of the two: besides the six above it carries three conditions the panel can report that have **no entity at all** (`reporter_failure`, `cellular_failure`, `bus_error`), and the troubles the panel names in its partition status. See [the values of `troubles`](#the-values-of-troubles) for the full set.
 
-The **Alarm panel** device tile shows the panel's address (e.g. `Security panel (192.168.1.50)`), its firmware version (e.g. `06.00225`), `Keypad ID` (e.g. `…XX:XX`) and, when it can be found, its MAC address (e.g. `00:00:5E:00:53:56`). All of these are examples; yours will differ. The MAC address is not reported by the panel; it is read from the neighbor (ARP) table of the machine that runs Home Assistant, so it appears when the panel is on the same network segment and the host is Linux. The same facts are available as **diagnostic entities**: `IP address`, `Product ID` (the panel's hexadecimal product id, the first part of the firmware string the panel reports, e.g. `DE` out of `DE 06.00225`; the version shown on the tile is the rest) and `Connected` are enabled by default, `MAC address` and `Keypad ID (last two pairs)` are disabled by default (enable them in the entity settings). Only the last two pairs of the keypad ID are ever shown: the whole ID is what the panel uses to recognize Home Assistant, so it is kept private.
+The **Alarm panel** device tile shows which entry of the panel's Keypad screen is Home Assistant, with the end of its ID (e.g. `Security panel (Keypad 121 …XX:XX)`), the panel's firmware version (e.g. `06.00225`), its product id as **Hardware** (e.g. `DE`) and, when it can be found, its MAC address (e.g. `00:00:5E:00:53:56`). All of these are examples; yours will differ. The MAC address is not reported by the panel; it is read from the neighbor (ARP) table of the machine that runs Home Assistant, so it appears when the panel is on the same network segment and the host is Linux. The same facts are available as **diagnostic entities**: `IP address`, `Product ID` (the panel's hexadecimal product id, the first part of the firmware string the panel reports, e.g. `DE` out of `DE 06.00225`; the version shown on the tile is the rest) and `Connected` are enabled by default, `MAC address` and `Keypad ID (last two pairs)` are disabled by default (enable them in the entity settings). Only the last two pairs of the keypad ID are ever shown: the whole ID is what the panel uses to recognize Home Assistant, so it is kept private.
 
 **What the panel is doing.** Four more diagnostics on the panel's device report not a trouble but what the panel is busy with:
 
@@ -521,12 +527,15 @@ What else the zone gets follows the same three cases:
 | the zone's own binary sensor | yes | created, disabled by default | created, disabled by default |
 | `Zone number`, `Loop`, `Response type`, `Device type` | yes | yes | no |
 | `Low battery`, `Tamper`, `Reporting` | yes | created, disabled by default | no |
+| `Chime sound` | created, disabled by default | created, disabled by default | no |
 | `Chime`, `Alarm report` | yes | created, disabled by default | no |
 | `Supervised` | yes | no | no |
 | `User number` | no | yes | no |
 | the button's press event | no | yes | no |
 
-What the diagnostics mean: `Zone number` is the panel's number for the zone; `Loop` is which input of the sensor the zone listens to; `Response type` is how the panel treats it (`Entry Exit 1`, `Interior Follower`, ...); `Device type` is the panel's own name for the hardware (`Door`, `Motion Sensor`); `User number` is the panel user a key fob is assigned to (2 is the Master user, a higher number is one you added, and it shows no value if the panel has none); and `Chime`, `Alarm report` and `Supervised` are that zone's yes/no settings as programmed on the panel. The three trouble sensors are described under [Sensor troubles](#sensor-troubles).
+What the diagnostics mean: `Zone number` is the panel's number for the zone; `Loop` is which input of the sensor the zone listens to; `Response type` is how the panel treats it (`Entry Exit 1`, `Interior Follower`, ...); `Device type` is the panel's own name for the hardware (`Door`, `Motion Sensor`); `User number` is the panel user a key fob is assigned to (2 is the Master user, a higher number is one you added, and it shows no value if the panel has none); `Chime`, `Alarm report` and `Supervised` are that zone's yes/no settings as programmed on the panel; and `Chime sound` is which of the panel's sounds the chime plays (`Standard`, `Melody`, `Doorbell 1`, ..., or `Disabled`; a panel that only offers yes or no shows `Standard` for yes). The three trouble sensors are described under [Sensor troubles](#sensor-troubles).
+
+A **keypad panic zone** (the panel's own Fire, Medical and Police) turns on when its panic is raised and stays on until the alarm is cleared on the panel. That includes a silent one, so think about who can see it before you enable it.
 
 Three things worth knowing about the table:
 
@@ -557,7 +566,7 @@ What a zone is comes first from the panel's **device type** for it (the one chos
 | 867 | Motion Sensor | `motion` |
 | 869 | Other | A generic sensor, no class |
 | 876 | Smoke Detector | `smoke`, life safety |
-| 877 | Temperature | A generic sensor, no class |
+| 877 | Temperature | `heat` when it watches for a high temperature, `cold` for a low one |
 | 878 | Window | `window` |
 | 879 | Garage Door | `garage_door` |
 
@@ -578,7 +587,8 @@ The device class follows what the zone is:
 | Glass break | `glass_break` |
 | Water or Flood | `moisture` |
 | Medical, Police, and the keypad's own Fire, Medical and Police panic zones | `safety` |
-| Anything else (Other, Environmental, Temperature, key fobs) | no class |
+| Temperature (a thermostat's zones) | `heat` (High Temp) or `cold` (Low Temp) |
+| Anything else (Other, Environmental, key fobs) | no class |
 
 **Response types.** The response type says how the panel reacts to a zone, and the integration decides what is safe from its number, not from its name, so it does not depend on the language of the panel. These are all 26 the panel uses (read from a real panel):
 
@@ -663,21 +673,23 @@ Each wireless sensor's device has diagnostic sensors that report the panel's tro
 | --- | --- |
 | **Low battery** | a wireless sensor reports a weak battery |
 | **Tamper** | a wireless sensor's cover is open (stays on until cleared by a disarm) |
-| **Reporting** | shows **Problem** when a wireless sensor stopped reporting to the panel (supervision lost; the zone sensor also has a `supervision_lost` attribute), and **OK** while it reports |
+| **Reporting** | shows **Problem** when a wireless sensor stopped reporting to the panel (supervision lost; the zone sensor also has a `supervision_lost` attribute), and **OK** while it reports. After the sensor recovers, the problem may have to be cleared (see below) |
 
-Two of these are delayed by the panel. A weak battery is reported only the next time the sensor transmits. A sensor that stopped reporting in waits longer: the panel expects every wireless sensor to check in by itself (every 70 to 90 minutes, says its manual) and reports one that has not checked in for about 12 hours. Leaving the panel's programming screens appears to reset that clock, as though every sensor had just checked in, so a sensor that went quiet before someone entered programming is not reported until about 12 hours after they leave programming. **Reporting** goes back to OK, and the panel's **Trouble** with it, as soon as the sensor reports in again.
+Two of these are delayed by the panel. A weak battery is reported only the next time the sensor transmits. A sensor that stopped reporting in waits longer: the panel expects every wireless sensor to check in by itself (every 70 to 90 minutes, says its manual) and reports one that has not checked in for about 12 hours. Leaving the panel's programming screens appears to reset that clock, as though every sensor had just checked in, so a sensor that went quiet before someone entered programming is not reported until about 12 hours after they leave programming. The panel seems to check only every 12 hours, so the report comes 12 to 24 hours after the sensor fell silent. Entering programming also clears a **Reporting** problem that was there, until the next check. The panel has no separate report for a sensor whose battery was taken out. When the sensor reports in again the panel may keep showing the problem (seen on an L7000, after a battery was put back), and **Reporting** and the panel's **Trouble** with it, until it is cleared with **Clear alarms and tamper** or with your code and Off on the panel. The button is offered once the sensor has reported something, such as its door opening.
 
 ## Bypass switches
 
 Every zone that can safely be bypassed (doors, windows, motion sensors) gets a **Bypass** switch in its device, as long as the code is stored (the default). Bypassing needs the code and a switch cannot ask for one, so in ask-each-time mode there are no bypass switches: use the `bypass_zone` action, which takes the code. Turn the switch on to have the panel ignore that zone, turn it off to include the zone again; only that zone changes. Life-safety zones (smoke, fire, heat, carbon monoxide, medical, panic and any 24-hour or silent-alarm zone) never get a switch (and the integration refuses to bypass them), even where the panel would allow it: for example a key fob's silent-burglary button.
 
-- Bypasses can only be changed while the panel is **disarmed**; while it is armed, the change is refused before anything is sent to the panel, and Home Assistant shows the message "The panel is armed. Disarm it before changing bypasses." A bypass made at the panel shows on the switch too.
+- Bypasses can only be changed while the panel is **disarmed**; while it is armed, the change is refused before anything is sent to the panel, and Home Assistant shows the message "The panel is armed. Disarm it before changing bypasses." The switches stay and keep showing what is bypassed. A bypass made at the panel shows on the switch too.
+
+- **The panel hides what a bypassed zone does**, armed or not: a bypassed motion sensor shows no motion in Home Assistant, and a bypassed door does not show as open, until the bypass is gone.
 
 - The **Clear all bypasses** button (on the panel's device) removes every bypass at once. It uses the panel's own disarm sequence, so it refuses to run while the system is armed and never disarms an armed system. Like the switches, it is there only when the code is stored; otherwise use the `clear_bypasses` action.
 
-- The **Clear alarms and tamper** button (same device) clears an alarm that the panel still shows after you disarmed, and also a sensor's latched cover tamper (it stays after the cover is closed, until an Off sequence). The panel needs two Off sequences for an alarm: the first silences it and the second clears the alarm display. The Home Assistant alarm card shows no Disarm button once the state reads Disarmed, so this button (or the `clear_alarm` action) is how you do the second one. The button is unavailable while no alarm is shown, and while the system is armed (the same sequence would disarm it). It too needs the stored code; with the code typed each time, use the `clear_alarm` action.
+- The **Clear alarms and tamper** button (same device) clears an alarm that the panel still shows after you disarmed, and also a latched cover tamper, of a sensor or of the panel's own case (it stays after the cover is closed, until an Off sequence). While the cover is still open the panel reports the tamper again, so close it first. It also clears the **Reporting** problem of a sensor that stopped reporting and has been heard from since (see [Sensor troubles](#sensor-troubles)). The panel needs two Off sequences for an alarm: the first silences it and the second clears the alarm display. A tamper can need two as well; the button sends the second one when it is needed. The Home Assistant alarm card shows no Disarm button once the state reads Disarmed, so this button (or the `clear_alarm` action) is how you do the second one. The button is unavailable while no alarm is shown, and while the system is armed (the same sequence would disarm it). It too needs the stored code; with the code typed each time, use the `clear_alarm` action.
 
-- **Exit error:** if an exit door is still open when the exit delay ends, the panel sounds and counts down 30 seconds for you to disarm. Home Assistant shows **Pending** with that countdown (and **Triggered** if a sensor also trips). After you disarm, the panel remembers the error; the alarm panel entity's `exit_error` attribute says so, and Clear alarms and tamper removes it.
+- **Exit error:** if an exit door is still open when the exit delay ends, the panel sounds and counts down 30 seconds for you to disarm. Home Assistant shows **Pending** with that countdown, although the panel is already sounding, (and **Triggered** if a sensor also trips). After you disarm, the panel remembers the error; the alarm panel entity's `exit_error` attribute says so, and Clear alarms and tamper removes it.
 
 - The panel forgets all bypasses whenever the system is disarmed. This is how the panel works, not something this integration does.
 
@@ -695,7 +707,7 @@ A combination detector is more than one zone on the panel, and the integration t
 
 ## How data is updated
 
-The panel pushes every change over a persistent local connection, so nothing is polled for state. The connection reconnects by itself when it drops. The zone list is read when Home Assistant connects, as soon as the panel leaves programming mode and then every minute for 15 minutes after leaving programming (the panel commits a deletion only when you leave its tools screen, and says nothing when it does), and otherwise every 15 minutes. The same read also refreshes the zones' settings (device type, chime, alarm report, supervised) and the panel's installer options (Auto Stay, Quick Arm, the delays ...): the panel commits a change when its screen is saved and does not push it, so these follow a change after programming ends.
+The panel pushes every change over a persistent local connection, so nothing is polled for state. The connection reconnects by itself when it drops. The zone list is read when Home Assistant connects, as soon as the panel leaves programming mode and then every minute for 15 minutes after leaving programming (the panel commits a deletion only when you leave its tools screen, and says nothing when it does), and otherwise every 15 minutes. The same read also refreshes the zones' settings (device type, chime, alarm report, supervised) and the panel's installer options (Auto Stay, Quick Arm, the delays ...): the panel commits a change when its screen is saved and does not push it, so these follow a change after programming ends. The panel-wide chime is the exception: the panel pushes it.
 
 **Keeping the connection honest.** Two small things run in the background, and both are normal traffic you may see on your network:
 
@@ -721,7 +733,7 @@ These are the things you can change, in two groups.
 
 **Options** (**Settings, Devices & services, Bobcat Holler**, then the **gear icon** in the integration's row). Every yes/no option below is off by default:
 
-<img src="assets/options.png" alt="The options dialog: Remove entities of deleted zones, Bypass zones that report a low battery, Also bypass perimeter and entry zones, Allow panic buttons, and Motion hold (seconds)" width="420">
+<img src="assets/options.png" alt="The options dialog: Remove entities of deleted zones, Bypass zones that report a low battery, Also bypass perimeter and entry zones, Allow panic buttons, Night arms the panel's Night Stay, and Motion hold (seconds)" width="420">
 
 - **Remove entities of deleted zones**: with it off, a zone deleted on the panel becomes unavailable and stays, so automations using it are not silently broken; with it on, its entities and device are removed. If the zone is already gone when you turn it on, they are removed at the next zone read, within about 15 minutes (see [How data is updated](#how-data-is-updated)). With it off you can still delete the device of a zone that is gone from the panel by hand (the entity's Remove device option); the integration refuses it for the panel itself and for any zone or key fob that is still on the panel.
 
@@ -750,7 +762,9 @@ These are the things you can change, in two groups.
 
 - **Also bypass perimeter and entry zones** (only with the option above): by default only interior sensors are bypassed for a low battery. With this on, every other zone that can be bypassed is bypassed too: doors, windows and any sensor set to a perimeter or entry response, motion sensors included. This widens the warning above from sensors inside the house to the ways into it: a faked low battery on a door or a window leaves that way in unwatched while the panel is armed.
 
-- **Allow panic buttons**: creates the Fire, Medical and Police buttons, each disabled until you enable it. They raise a real alarm; see [Known limitations](#known-limitations). Turning the option off removes them, and they come back disabled.
+- **Allow panic buttons**: creates the Fire, Medical and Police buttons, each disabled until you enable it. So it takes two steps: turn this option on, then enable each button you want in the entity settings of the **Alarm panel** device (again after the option was off). A button is only offered while the panel uses its zone (95 Fire, 96 Medical, 99 Police): with that zone's response type set to `Not Used` the panel ignores the panic, so there is no button for it. They raise a real alarm; see [Known limitations](#known-limitations). Turning the option off removes them, and they come back disabled.
+
+- **Night arms the panel's Night Stay**: with it off, **Arm night** arms *Stay Instant* on every panel. With it on, it arms the panel's own *Night Stay*: Stay, plus the interior motion sensors that are set to *Arm Night* = Yes on the panel, which then raise an alarm at once. Turn it on only for a panel that offers Night Stay on its own Arm Stay screen, and set at least one motion sensor that way; without one it watches nothing more than Stay does. Tested on an L7000 only.
 
 - **Motion hold (seconds)**, default **190**: how long a motion zone's `Occupancy` sensor stays on after the panel last reports motion (see [Zone sensors](#zone-sensors)). The default is a little over the three minutes a wireless motion detector sleeps for between transmissions, so that somebody who keeps moving never briefly reads as gone. One value covers every motion zone, because the sleep window is the detector's and is the same on all of them; 0 turns the hold off and each `Occupancy` sensor follows its zone exactly.
 
@@ -845,7 +859,7 @@ Codes already recorded stay in the database until its history is purged, so purg
 
   - After **10 wrong codes within 24 hours**, it refuses them for an hour.
 
-  - Each time it starts refusing, it shows a repair notice, "Too many wrong alarm codes", because someone with access to Home Assistant may be guessing the code.
+  - Each time it starts refusing, it shows a repair notice, "Too many wrong alarm codes", because someone with access to Home Assistant may be guessing the code. The notice stays until **you** dismiss it (open it and select Submit, or ignore it), even if a right code is used later, and lists every time it happened since you last dismissed one, with the number of wrong codes. If it happens again the notice comes back, also after you ignored it. The diagnostics download lists all of them.
 
   - The integration keeps count of the wrong attempts: only that one happened and when, never the code that was typed. When a refusal ends, one more wrong attempt starts it again at once; only a right code resets the count. The count is saved (as times only), so restarting Home Assistant or reloading the integration does not reset it. Deleting the integration does, and removes the saved record.
 
@@ -887,7 +901,7 @@ If it is desirable to keep the Auto Stay setting enabled for regular panel armin
 
 1. **Delete the integration** under **Settings, Devices & services**. The encryption key file is removed when the last entry is deleted, and the record of wrong codes with its entry.
 
-2. **Then delete Home Assistant's keypad from the panel.** The panel still lists it, and it uses one of the panel's four keypad slots. Home Assistant shows a notice under **Settings, Repairs** ("Delete Home Assistant's keypad from the alarm panel") with the panel's address and the end of the keypad's ID (`…XX:XX`, the last two pairs). At the panel, open Tools, enter the Master User Code, select Keypad, find the entry whose ID ends that way and Delete it. Choose **Submit** on the notice when you are done.
+2. **Then delete Home Assistant's keypad from the panel.** The panel still lists it, and it uses one of the panel's four keypad slots. Home Assistant shows a notice under **Settings, Repairs** ("Delete Home Assistant's keypad from the alarm panel") with the panel's address and the keypad as the device page showed it: its number and the end of its ID (e.g. `Keypad 121 …XX:XX`; only the end of the ID if the number was never read). At the panel, open Tools, enter the Master User Code, select Keypad, find that entry and Delete it. Choose **Submit** on the notice when you are done.
 
    <img src="assets/keypad_deleted.png" alt="The repair notice shown after the integration is deleted: it asks you to delete Home Assistant's keypad entry on the panel" width="420">
 
@@ -924,7 +938,7 @@ The rows run from setup and connection, through codes, to how the panel behaves.
 | Every entity shows unavailable | The panel is off the network or restarting. Check the **Connected** diagnostic on the Alarm panel device. Home Assistant reconnects by itself when the panel answers again. |
 | Stored code can no longer be read | The key file was lost or replaced (for example after restoring a partial backup). Enter the code again when Home Assistant asks. |
 | "The panel rejected that code" | The code is wrong, not 4 digits, or belongs to a user type that cannot do this (see [Which code to use](#which-code-to-use)). Repeated wrong typed codes are limited by Home Assistant (see the next rows); otherwise an invalid code is simply rejected. |
-| "Too many wrong alarm codes" (a repair notice) or "Typed codes are refused for about N minute(s)" | The limit on wrong typed codes was reached (see [Security](#security-the-code-the-key-and-what-is-stored)). It ends by itself. If it was not you, change the code on the panel and check who can use Home Assistant's actions. |
+| "Too many wrong alarm codes" (a repair notice) or "Typed codes are refused for about N minute(s)" | The limit on wrong typed codes was reached (see [Security](#security-the-code-the-key-and-what-is-stored)). The refusal ends by itself; the notice stays until you dismiss it. If it was not you, change the code on the panel and check who can use Home Assistant's actions. |
 | "The panel is not ready to arm" or "The panel is already armed" (the arming failed) | A zone is open or faulted, so Away is refused (Stay still works when only interior zones are open); close it first. Changing from one armed mode to another needs a disarm in between. Arming from the alarm card shows the message in a dialog; an automation that arms fails at that step, with the message in its trace and in **Settings, System, Logs**. |
 | "Away was armed as Stay" (a repair notice) | The panel's Auto Stay Arming option changed it because nobody opened an exit door (see [Auto Stay caveat](#auto-stay-caveat-an-away-arming-can-become-stay)). |
 | A zone added or renamed on the panel does not show up | Zones are read again as soon as the panel leaves programming mode, then every minute for 15 minutes after leaving programming, and otherwise every 15 minutes (see [How data is updated](#how-data-is-updated)). A zone deleted on the panel stays, unavailable, unless **Remove entities of deleted zones** is on. |
@@ -966,11 +980,22 @@ Open an issue that describes what you did, what you expected and what happened, 
 
 - **A panel answers the scan only while it is waiting in keypad enrollment mode**, because at any other time it ignores a keypad it does not know. So put the panel into enrollment mode first, then scan: on the same network segment, an empty list usually means the panel is not waiting, rather than that it cannot be reached. **On a routed network the scan cannot reach the panel at all**, whatever the panel is doing: it is multicast with a time-to-live of 1, so the first router drops it, and no firewall rule changes that (see [Firewall and ports](#firewall-and-ports-not-recommended)). Entering the address by hand instead skips the scan, but the panel still has to be waiting for a new keypad.
 
+- **The panel's voice announcements cannot be shown or changed here.** Turning the voice on or off at the panel sends nothing, so there is nothing for Home Assistant to read. (The chime is different: see the **Chime** switch in [The alarm control panel](#the-alarm-control-panel).)
+
+- **Home Assistant only knows that someone is in the panel's *programming* screens**, and refuses to arm then. The panel's tools and test menus are not reported, and the panel itself accepts an arming while someone is in them.
+
 - A zone cannot be bypassed while the panel is armed: the panel ignores the command, so the integration refuses it with a clear message.
 
-- **Panic buttons** (Fire, Medical, Police) raise a **real alarm**: the sirens sound and the panel reports it to the monitoring company. Because of that there are two safeguards: the **Allow panic buttons** option (one of the options behind the gear icon, off by default; see [Configuration](#configuration)) decides whether the buttons exist at all, and each button is created **disabled**, so you enable only the ones you want. They need no code. Clear the alarm with **Clear alarms and tamper** or by disarming (the first disarm acknowledges it, the second clears it). A panic raised at the panel shows as a triggered alarm, with the zone that went off (for example `Medical`) in `alarm_zones`. Test them with the panel in test mode first.
+- **Panic buttons** (Fire, Medical, Police) raise a **real alarm**: the sirens sound and the panel reports it to the monitoring company. Because of that there are two safeguards: the **Allow panic buttons** option (one of the options behind the gear icon, off by default; see [Configuration](#configuration)) decides whether the buttons exist at all, and each button is created **disabled**, so you enable only the ones you want. They need no code. Clear the alarm with **Clear alarms and tamper** or by disarming (the first disarm acknowledges it, the second clears it). If a panic zone has a silent response type on the panel (such as Police set to `24 Hour Silent`), its button raises a **silent** alarm: no siren, the alarm panel entity does not show it, and it is cleared with your code at the panel (an L5100 shows no Disarm button on its screen then: press its **Off** key first). Check how the zone is set before you rely on it: a silent alarm on a panel that is not monitored calls nobody. A panic raised at the panel shows as a triggered alarm, with the zone that went off (for example `Medical`) in `alarm_zones`. Test them with the panel in test mode first.
 
 - **The panel's Z-Wave and home automation features are not supported.** Z-Wave devices enrolled on the panel do not appear in Home Assistant through this integration, and the panel's own scheduled events, rules and scenes are not available here. This is deliberate: see [What it is, and what it is not](#what-it-is-and-what-it-is-not).
+
+## Known panel firmware issues
+
+These are faults in the **panel's own firmware**, seen on real panels. This integration cannot fix them; it can only avoid triggering them.
+
+- **A Quick Arm command sent while the panel's *Quick Arm* option is off makes the panel restart** instead of being refused (seen on an L5100 with firmware `06.00225` and an L7000 with firmware `07.00700`; firmware 9 was not tested). A monitored panel may report that restart to the monitoring company. The integration avoids it: it arms with your code when it has one, and otherwise asks the panel whether Quick Arm is on just before using it. Other software that sends the panel commands could still cause it.
+- **The panel accepts any number of exit delay restarts from an enrolled keypad**, although its own screen allows one per arming. A device enrolled as a keypad could keep the exit delay running and so keep the system from finishing arming. This integration sends one restart per arming.
 
 ## Safety and disclaimer
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
+from typing import TypedDict
 
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP, Platform
@@ -13,7 +13,6 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
@@ -36,6 +35,7 @@ from .network import arp_lookup
 from .panel import PanelClient, PanelUnavailable
 from .sensor import keypad_pairs
 from .vault import CodeDecryptError, async_drop_key_if_unused, async_get_vault
+from .wrong_codes import WrongCodes, async_remove_record
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,10 +56,6 @@ _SILENT_SINCE: HassKey[dict[str, float]] = HassKey("bobcat_holler_silent_since")
 
 def _monotonic() -> float:
     return time.monotonic()
-
-
-def _lockout_store(hass: HomeAssistant, entry: BobcatHollerConfigEntry) -> Store[dict[str, Any]]:
-    return Store(hass, 1, f"{DOMAIN}.lockout_{entry.entry_id}")
 
 
 def _issue_id(entry: BobcatHollerConfigEntry) -> str:
@@ -117,6 +113,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+class _Tile(TypedDict):
+    """What the device page shows about the panel (see ``_tile``)."""
+
+    model_id: str
+    sw_version: str | None
+    hw_version: str | None
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry) -> bool:
     """Set up a panel from a config entry."""
     host: str = entry.data[CONF_HOST]
@@ -138,22 +142,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry)
     )
     # The wrong codes seen lately are kept (as times only, never the codes) so that restarting
     # Home Assistant or reloading the integration cannot be used to reset the limit on them.
-    lockout_store = _lockout_store(hass, entry)
-    if (saved := await lockout_store.async_load()) and isinstance(saved.get("failures"), list):
-        client.restore_code_failures([float(t) for t in saved["failures"]])
-
-    def _lockout_data() -> dict[str, list[float]]:
-        return {"failures": client.export_code_failures()}
-
-    @callback
-    def _save_lockout() -> None:
-        lockout_store.async_delay_save(_lockout_data, 1.0)
-
-    async def _flush_lockout() -> None:
-        await lockout_store.async_save(_lockout_data())  # (before a reload loads it again)
-
-    client.code_failures_changed = _save_lockout
-    entry.async_on_unload(_flush_lockout)
+    wrong_codes = WrongCodes(hass, entry.entry_id, client)
+    await wrong_codes.async_load()
+    entry.async_on_unload(wrong_codes.async_flush)
     try:
         await client.async_start()
         # From here on a failed setup must not leave the client running (it would keep
@@ -168,7 +159,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry)
 
     mac = await hass.async_add_executor_job(arp_lookup, entry.data[CONF_HOST])
     entry.runtime_data = BobcatHollerData(
-        client=client, code=None if code is None else StoredCode(code), mac=mac
+        client=client,
+        code=None if code is None else StoredCode(code),
+        wrong_codes=wrong_codes,
+        mac=mac,
     )
     _clear_keypad_removed(hass, entry)
 
@@ -184,29 +178,43 @@ async def async_setup_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry)
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop))
 
+    def _tile() -> _Tile:
+        """What the device page shows about the panel: our keypad, firmware and product id.
+
+        Home Assistant shows them as "Security panel (<model_id>)", Firmware and Hardware.
+        """
+        firmware = parse_firmware(client.status.firmware)
+        return {
+            "model_id": _keypad_hint(entry.data[CONF_IDENTITY], client.status.keypad_number),
+            "sw_version": firmware.version if firmware else None,
+            "hw_version": firmware.product_id if firmware else None,
+        }
+
     dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
         name="Alarm panel",
         connections={(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))} if mac else None,
         model="Security panel",
-        model_id=entry.data[CONF_HOST],
-        sw_version=firmware.version
-        if (firmware := parse_firmware(client.status.firmware))
-        else None,
-        hw_version=_keypad_hint(entry.data[CONF_IDENTITY]),
+        **_tile(),
     )
 
     @callback
-    def _firmware_changed() -> None:
-        """The panel's firmware was updated: the device shows the new version without a reload."""
-        firmware = parse_firmware(client.status.firmware)
+    def _tile_changed() -> None:
+        """A firmware update or a new enrollment: the device shows it without a reload."""
         registry = dr.async_get(hass)
         device = registry.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
-        if device and firmware and device.sw_version != firmware.version:
-            registry.async_update_device(device.id, sw_version=firmware.version)
+        if device is None or not client.status.connected:
+            return
+        tile = _tile()
+        registry.async_update_device(  # (does nothing when they are all the same)
+            device.id,
+            model_id=tile["model_id"],
+            sw_version=tile["sw_version"] or device.sw_version,
+            hw_version=tile["hw_version"] or device.hw_version,
+        )
 
-    entry.async_on_unload(client.add_listener(_firmware_changed))
+    entry.async_on_unload(client.add_listener(_tile_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if entry.options.get(CONF_AUTO_BYPASS_LOW_BATTERY) and entry.runtime_data.code is not None:
         LowBatteryBypass(hass, entry).start()
@@ -217,8 +225,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry)
     return True
 
 
-def _keypad_hint(identity: str) -> str:
-    return "Keypad ID …" + keypad_pairs(identity)
+def _keypad_hint(identity: str, number: int | None) -> str:
+    """``Keypad 121 …XX:XX``: the entry of the panel's Keypad screen that is Home Assistant."""
+    pairs = "…" + keypad_pairs(identity)
+    return f"Keypad {pairs}" if number is None else f"Keypad {number} {pairs}"
+
+
+def _shown_keypad(hass: HomeAssistant, entry: BobcatHollerConfigEntry) -> str:
+    """Our keypad as the device page shows it, for when no client is left to ask for its number."""
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    shown = device.model_id if device else None
+    if shown and shown.endswith(f" …{keypad_pairs(entry.data[CONF_IDENTITY])}"):
+        return shown
+    return _keypad_hint(entry.data[CONF_IDENTITY], None)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry) -> bool:
@@ -261,9 +282,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry
     The panel still lists Home Assistant as a keypad, and deleting that entry on the panel is best
     done now: with the integration gone nothing connects again while the panel's Keypad screen is
     open (a panel waiting there enrolls whatever knocks).  A repair issue, kept apart from the
-    entry so it outlives it, says which entry to delete (the last two pairs of its ID only: the
-    rest is a credential)."""
-    await _lockout_store(hass, entry).async_remove()
+    entry so it outlives it, says which entry to delete (its number and the last two pairs of its
+    ID only: the rest is a credential)."""
+    await async_remove_record(hass, entry.entry_id)
     await async_drop_key_if_unused(hass)
     ir.async_create_issue(
         hass,
@@ -275,6 +296,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: BobcatHollerConfigEntry
         translation_key="delete_keypad_on_panel",
         translation_placeholders={
             "host": str(entry.data[CONF_HOST]),
-            "keypad_id": keypad_pairs(entry.data[CONF_IDENTITY]),
+            "keypad_id": _shown_keypad(hass, entry),
         },
     )

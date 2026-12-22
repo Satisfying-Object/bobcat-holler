@@ -1,6 +1,6 @@
 {
   "config": {
-    "flow_title": "Alarm panel ({host})",
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Connect to your alarm panel",
@@ -147,11 +147,17 @@
     "invalid_code": {
       "message": "The panel rejected the stored alarm code. Open the integration and enter the current code."
     },
+    "invalid_typed_code": {
+      "message": "The panel rejected the code you entered."
+    },
     "not_ready": {
       "message": "The panel is not ready to arm ({mode}): a zone is open or faulted. Close it first."
     },
     "already_armed": {
       "message": "The panel is already armed. Disarm it before arming {mode}."
+    },
+    "in_programming": {
+      "message": "The panel is in programming. Try again when that has ended."
     },
     "arm_failed": {
       "message": "The panel did not arm ({mode}). Check it for open zones or trouble."
@@ -184,7 +190,13 @@
       "message": "The panel is armed. Disarm it to silence an alarm."
     },
     "clear_alarm_failed": {
-      "message": "The panel did not clear the alarm. Check the stored code and the panel."
+      "message": "The panel still shows an alarm, an exit error or a sensor or tamper problem after it was told to clear it. Check the panel."
+    },
+    "chime_not_now": {
+      "message": "The panel's chime can only be changed while the panel is disarmed and not in programming or a test."
+    },
+    "chime_failed": {
+      "message": "The panel did not change its chime."
     },
     "not_in_exit_delay": {
       "message": "The exit delay is not running. Restart is only possible while the panel counts down after arming."
@@ -239,7 +251,14 @@
     },
     "code_lockout": {
       "title": "Too many wrong alarm codes",
-      "description": "Several wrong codes were sent to the alarm panel through Home Assistant, so typed codes are refused for a few minutes. If that was not you, someone with access to Home Assistant may be guessing the code: check who can use its actions and change the code on the panel."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Too many wrong alarm codes",
+            "description": "Several wrong codes were sent to the alarm panel through Home Assistant, so typed codes were refused for a while. This happened at these times (in brackets, the number of wrong codes):\n\n{events}\n\nIf that was not you, someone with access to Home Assistant may be guessing the code: check who can use its actions and change the code on the panel.\n\nSelect Submit to dismiss this notice. It comes back if it happens again."
+          }
+        }
+      }
     },
     "low_battery_not_bypassed": {
       "title": "{zone} has a low battery (not bypassed)",
@@ -255,7 +274,7 @@
         "step": {
           "confirm": {
             "title": "Keypad deleted?",
-            "description": "The integration was deleted, but the panel still lists Home Assistant as a keypad, which uses one of its four keypad slots. At the panel ({host}) open Tools, enter the Master User Code, select Keypad, find the entry whose ID ends in {keypad_id}, and Delete it. Do this now that the integration is gone: while Home Assistant was still connected and the panel's Keypad screen was open, the panel would enroll it again.\n\nSelect Submit once you have deleted the entry on the panel; this notice then goes away."
+            "description": "The integration was deleted, but the panel still lists Home Assistant as a keypad, which uses one of its four keypad slots. At the panel ({host}) open Tools, enter the Master User Code, select Keypad, find the entry {keypad_id} (the two pairs are the end of its ID), and Delete it. Do this now that the integration is gone: while Home Assistant was still connected and the panel's Keypad screen was open, the panel would enroll it again.\n\nSelect Submit once you have deleted the entry on the panel; this notice then goes away."
           }
         }
       }
@@ -271,14 +290,16 @@
           "auto_bypass_low_battery": "Bypass zones that report a low battery",
           "allow_panic_buttons": "Allow panic buttons",
           "auto_bypass_perimeter": "Also bypass perimeter and entry zones",
-          "motion_hold": "Motion hold (seconds)"
+          "motion_hold": "Motion hold (seconds)",
+          "native_night_stay": "Night arms the panel's Night Stay"
         },
         "data_description": {
           "auto_remove_deleted_zones": "When on, a zone that disappears from the panel is removed from Home Assistant together with its device.",
           "auto_bypass_low_battery": "When on, an interior wireless sensor (one the panel treats as Interior Follower or Interior With Delay, such as a motion sensor inside the house) that reports a low battery is bypassed as soon as the panel is disarmed, and again after every disarm until the battery is replaced. The panel ignores bypasses while armed, so a sensor that reports it in the middle of the night is bypassed at the next disarm. The downside: a bypassed zone is not monitored while the panel is armed. Doors and windows are only bypassed with the option below; fire, carbon monoxide, panic and 24-hour zones never are. Needs the stored code, so it is not offered when you enter the code each time.",
           "allow_panic_buttons": "When on, three buttons (Fire, Medical, Police) are created, each disabled until you enable it. Pressing one raises a REAL alarm: the sirens sound and the panel reports it to the monitoring company. Clear it with the Clear alarms and tamper button or by disarming. Keep this off unless you need it.",
           "auto_bypass_perimeter": "Only with the option above. By default only interior zones (Interior Follower or Interior With Delay, such as a motion sensor inside the house) are bypassed for a low battery. When this is on, every other zone that can be bypassed is bypassed too: doors, windows and any sensor set to a perimeter or entry response, motion sensors included. Be careful: a low-battery report is a radio message that someone nearby could fake, and a zone bypassed this way may be a way in that is unprotected while the panel is armed.",
-          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want."
+          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want.",
+          "native_night_stay": "By default Arm night arms Stay Instant (Stay without an entry delay), which every supported panel has. When this is on, it arms the panel's own Night Stay instead: Stay, plus the interior motion sensors that are set to Arm Night = Yes on the panel. Only for a panel that offers Night Stay, with at least one motion sensor set that way. Tested on the L7000 only."
         }
       },
       "init_no_code": {
@@ -287,12 +308,14 @@
         "data": {
           "auto_remove_deleted_zones": "Remove entities of deleted zones",
           "allow_panic_buttons": "Allow panic buttons",
-          "motion_hold": "Motion hold (seconds)"
+          "motion_hold": "Motion hold (seconds)",
+          "native_night_stay": "Night arms the panel's Night Stay"
         },
         "data_description": {
           "auto_remove_deleted_zones": "When on, a zone that disappears from the panel is removed from Home Assistant together with its device.",
           "allow_panic_buttons": "When on, three buttons (Fire, Medical, Police) are created, each disabled until you enable it. Pressing one raises a REAL alarm: the sirens sound and the panel reports it to the monitoring company. Clear it with the Clear alarms and tamper button or by disarming. Keep this off unless you need it.",
-          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want."
+          "motion_hold": "How long a motion zone's Occupancy sensor stays on after the panel last reports motion. A wireless motion detector sleeps for about three minutes after each transmission to save its battery, so for most of that time the zone reads closed however much movement there is: the Motion sensor's off means only that nothing was transmitted, never that the room is empty. The Occupancy sensor holds on across that gap, and the hold restarts on every report of motion. The default is a little over three minutes, so that somebody who keeps moving does not briefly read as gone. Set it to 0 to turn the hold off, and the Occupancy sensor follows the zone exactly. Occupancy sensors are disabled until you enable the ones you want.",
+          "native_night_stay": "By default Arm night arms Stay Instant (Stay without an entry delay), which every supported panel has. When this is on, it arms the panel's own Night Stay instead: Stay, plus the interior motion sensors that are set to Arm Night = Yes on the panel. Only for a panel that offers Night Stay, with at least one motion sensor set that way. Tested on the L7000 only."
         }
       }
     }
@@ -303,7 +326,7 @@
         "name": "AC power"
       },
       "panel_battery": {
-        "name": "Backup battery low"
+        "name": "Backup battery"
       },
       "panel_tamper": {
         "name": "Case tamper"
@@ -325,6 +348,9 @@
       },
       "zone_tamper": {
         "name": "Tamper"
+      },
+      "panel_silent_alarm": {
+        "name": "Silent alarm"
       },
       "panel_connected": {
         "name": "Connected"
@@ -379,6 +405,9 @@
       }
     },
     "switch": {
+      "panel_chime": {
+        "name": "Chime"
+      },
       "zone_bypass": {
         "name": "Bypass"
       }
@@ -436,6 +465,9 @@
       },
       "zone_device_type": {
         "name": "Device type"
+      },
+      "zone_chime_sound": {
+        "name": "Chime sound"
       },
       "zone_user": {
         "name": "User number"

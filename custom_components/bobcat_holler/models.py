@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from homeassistant.config_entries import ConfigEntry
 
 from .panel import PanelClient
+from .wrong_codes import WrongCodes
 
 
 class StoredCode:
@@ -32,6 +33,7 @@ class BobcatHollerData:
 
     client: PanelClient
     code: StoredCode | None  # None when the user chose to enter the code each time
+    wrong_codes: WrongCodes
     mac: str | None = None  # the panel's hardware address, when it could be found
 
 

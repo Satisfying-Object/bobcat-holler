@@ -48,6 +48,7 @@ _ZONE_ENTITIES = (
     ("sensor", "_loop"),
     ("sensor", "_response"),
     ("sensor", "_device_type"),
+    ("sensor", "_chime_sound"),
     ("sensor", "_user"),
 )
 _ZONE_ID = re.compile(
@@ -76,6 +77,20 @@ DEVICE_CLASSES: dict[ZoneKind, BinarySensorDeviceClass | None] = {
     ZoneKind.PANIC: BinarySensorDeviceClass.SAFETY,
     ZoneKind.OTHER: None,
 }
+# A thermostat's temperature zone says which limit it watches in its supervision setting (seen on an
+# L7000: zones 180 to 187, the even ones High Temp and the odd ones Low Temp).
+TEMPERATURE_CLASSES: dict[int, BinarySensorDeviceClass] = {
+    40: BinarySensorDeviceClass.COLD,
+    41: BinarySensorDeviceClass.HEAT,
+}
+
+
+def device_class_of(info: ZoneInfo) -> BinarySensorDeviceClass | None:
+    if info.kind is ZoneKind.TEMPERATURE and info.supervision is not None:
+        return TEMPERATURE_CLASSES.get(info.supervision)
+    return DEVICE_CLASSES[info.kind]
+
+
 # Key fobs and keypad panic buttons are momentary event sources, not sensors worth a dashboard tile.
 DISABLED_BY_DEFAULT = frozenset({ZoneKind.BUTTON, ZoneKind.PANIC})
 
@@ -140,7 +155,8 @@ class PanelNotice:
 
 
 PANEL_NOTICES: tuple[PanelNotice, ...] = (
-    # seen live: the panel pushes ``0S "0P"`` while someone is in programming mode
+    # seen live: the panel pushes ``0S "0P"`` while someone is in programming mode, but not while it
+    # has a low backup battery; the partition state (``PM``) says it then
     PanelNotice("programming", lambda f: f.programming, enabled_by_default=True),
     # seen live: recording a message pushes ``0N?``; playing it leaves the flag on;
     # "delete all" clears it with a plain ``0N``.  It means "the message center is not empty".
@@ -304,6 +320,7 @@ async def async_setup_entry(
         [
             BobcatHollerPanelTrouble(entry),
             BobcatHollerPanelConnected(entry),
+            BobcatHollerPanelSilentAlarm(entry),
             *(BobcatHollerPanelFlag(entry, f) for f in PANEL_FLAGS),
             *(BobcatHollerPanelOption(entry, o) for o in PANEL_OPTIONS),
             *(BobcatHollerPanelNotice(entry, n) for n in PANEL_NOTICES),
@@ -393,7 +410,8 @@ def _remove_stale_registry_entries(
 
 
 class BobcatHollerZone(ZoneEntity, BinarySensorEntity):
-    """A zone: ``on`` while the panel reports it open (or violated)."""
+    """A zone: ``on`` while the panel reports it open (or violated); a keypad panic zone from the
+    panic until its alarm is cleared on the panel."""
 
     _attr_name = None
     _platform_domain = "binary_sensor"
@@ -409,7 +427,7 @@ class BobcatHollerZone(ZoneEntity, BinarySensorEntity):
         self._init_zone(hass, entry, info, name, grouped)
         self._info = info
         self._display_name = name
-        self._attr_device_class = DEVICE_CLASSES[info.kind]
+        self._attr_device_class = device_class_of(info)
         self._attr_entity_registry_enabled_default = info.kind not in DISABLED_BY_DEFAULT
         if info.kind is ZoneKind.PANIC:
             self._attr_name = (
@@ -421,8 +439,13 @@ class BobcatHollerZone(ZoneEntity, BinarySensorEntity):
         return self._client.status.zone_status.get(self._number, QUIET)
 
     @property
-    def is_on(self) -> bool:
-        return self._status().open
+    def is_on(self) -> bool | None:
+        status = self._status()
+        if self._info.kind is ZoneKind.PANIC:
+            # A panic opens and closes its zone in one burst, too short to be seen; what stays is
+            # the panel's memory of the alarm (``@F``, or ``_`` when the zone is silent).
+            return bool(status.open or status.alarm or status.silent_alarm)
+        return status.open
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -449,7 +472,7 @@ class BobcatHollerZone(ZoneEntity, BinarySensorEntity):
             self._info = info
             if info.kind is not ZoneKind.PANIC:
                 # The device type was changed on the panel (a Door became a Garage Door): follow it.
-                self._attr_device_class = DEVICE_CLASSES[info.kind]
+                self._attr_device_class = device_class_of(info)
                 self._update_model(info)
             self._rename(info)
 
@@ -524,15 +547,15 @@ class BobcatHollerZoneOccupancy(ZoneEntity, BinarySensorEntity):
         self._held = False
         self._timer: Callable[[], None] | None = None
 
-    def _motion(self) -> bool:
+    def _motion(self) -> bool | None:
         """What the panel says right now (the same thing the Motion sensor shows)."""
         return self._client.status.zone_status.get(self._number, QUIET).open
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         return self._held or self._motion()
 
-    def _snapshot(self) -> tuple[bool, bool]:
+    def _snapshot(self) -> tuple[bool | None, bool]:
         return self.is_on, self.available
 
     @callback
@@ -754,8 +777,14 @@ class BobcatHollerPanelNotice(_PanelEntity):
 
     @property
     def is_on(self) -> bool | None:
-        flags = self._client.status.flags
-        return None if flags is None else self._notice.is_on(flags)
+        status = self._client.status
+        if (
+            self._notice.key == "programming"
+            and status.partition is not None
+            and interpret(status.partition).programming
+        ):
+            return True
+        return None if status.flags is None else self._notice.is_on(status.flags)
 
 
 class BobcatHollerPanelTrouble(_PanelEntity):
@@ -782,6 +811,24 @@ class BobcatHollerPanelTrouble(_PanelEntity):
             return None  # the panel has said nothing either way yet
         flagged = bool(interpret(partition).troubles) if partition is not None else False
         return flagged or (problems is not None and problems.any)
+
+
+class BobcatHollerPanelSilentAlarm(_PanelEntity):
+    """On while the panel reports a silent alarm, from any zone.
+
+    Silent alarms are kept out of everything else, because a wall dashboard would tell an intruder
+    that help was called.  Disabled by default: whoever enables it decides who gets to see it.
+    """
+
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, entry: BobcatHollerConfigEntry) -> None:
+        super().__init__(entry, "silent_alarm")
+
+    @property
+    def is_on(self) -> bool | None:
+        partition = self._client.status.partition
+        return None if partition is None else interpret(partition).silent
 
 
 class BobcatHollerPanelConnected(_PanelEntity):

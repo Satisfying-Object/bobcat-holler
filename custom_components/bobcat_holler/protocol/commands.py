@@ -87,12 +87,16 @@ def enrolled_zones() -> Command:
 
 def faulted_zones() -> Command:
     """Zones currently faulted, **as zero-based indexes** (zone number minus one: seen live, a
-    zone-15 tamper listed as 14).  Only reports while disarmed.  Prefer the state pushes."""
+    zone-15 tamper listed as 14, on an L5100; the index is not the zone number for every zone, see
+    :func:`zone_records`).  Only reports while disarmed.  Prefer the state pushes."""
     return Command('A1Zn#20#22=f,"0 1@ ` !"=I,0[I>-1{?f{#I}+I}')
 
 
 _WORDS = '(=n,0=c:0Zd,P.c:0Zd),"~",(+n=c:0Zd,P.c:0Zd),"~",(+n=c:0Zd,P.c:0Zd)'  # the 3 name words
-# Index windows used to page the full zone records (a reply must fit in one 4 KB frame).
+# Index windows used to page the full zone records.  The panel refuses any query whose reply would
+# be over about 1 KB (it answers ``='A:0,"17@P"`` instead), so a page must stay under that.  One
+# page of (0, 20) measured 984 bytes on one panel model: the margin is small.  A rejected page is
+# split in half and retried by the zone read (see ``PanelClient._read_zones``).
 ZONE_PAGES: tuple[tuple[int, int], ...] = (
     (0, 20),
     (20, 40),
@@ -112,23 +116,64 @@ def zone_records(low: int, high: int) -> Command:
     )
 
 
+_STATES_BODY = '{?w%"+"{#"\\r"#(+,N,"~",e.)}+I}'
+_EXTRAS_BODY = '{?w%"+"{#"\\r"#(+,N,"~",r,"~",q,"~",g.)}+I}'
+_SETTINGS_BODY = '{?w%"+"{#"\\r"#(+,N,"~",h,"~",u,"~",v,"~",O,"~",l.)}+I}'
+
+
+def _window(low: int, high: int, body: str) -> Command:
+    """*body* run over table indexes ``[low, high)``, with the same guard as :func:`zone_records`."""
+    return Command(f"A1Zn#20#23#0=I,{int(low)}[I<{int(high)}&I>-1{body}")
+
+
 def zone_states() -> Command:
     """Compact ``N~e`` live status of every enrolled zone in one reply (20 ms for 25 zones)."""
-    return Command('A1Zn#20#23#0=I,0[I>-1{?w%"+"{#"\\r"#(+,N,"~",e.)}+I}')
+    return Command("A1Zn#20#23#0=I,0[I>-1" + _STATES_BODY)
+
+
+def zone_states_window(low: int, high: int) -> Command:
+    """:func:`zone_states` for table indexes ``[low, high)`` only (for a refused full query)."""
+    return _window(low, high, _STATES_BODY)
 
 
 def panel_problem_records() -> Command:
-    """Status of the panel's special records (table indexes 92-99), ``I~status`` each.
+    """Status of the panel's special records at table indexes 92-99, ``I~status`` each.
 
-    Verified live: index 93 reads ``0`p`` while AC power is lost and index 94 ``0`t`` while the
-    case tamper is latched; both read ``0`` otherwise.  Unlike the ``0N`` push this can be read
-    at any time, for example right after connecting."""
+    The table layout differs by model, so this is only the first of two windows (see
+    :func:`panel_problem_records_high`).  Seen live on an L5100: the specials are at indexes
+    92-99, index 93 reads ``0`p`` while AC power is lost and index 94 ``0`t`` while the case
+    tamper is latched; both read ``0`` otherwise.  On an L7000 (firmware 07.00700) indexes 92-99
+    are empty zone slots that all read ``N~1(``, so nothing in this window starts with ``0``.
+    Unlike the ``0N`` push this can be read at any time, for example right after connecting."""
     return Command('A1Zn#20#23#0=I,92[I<100{#"\\r"#(+,I,"~",e.)+I}')
+
+
+# Second window.  Seen on an L7000 (firmware 07.00700): the table runs keypad panics at indexes
+# 127-129, the four keypad slots (zone numbers 120-123) at 130-133, then the special records at
+# 134-146, and an ordinary record (status ``1``) at 147.  On an L5100 the panics are at 85-87 and
+# the specials at 92-99; a guarded query for 127-160 and 160-255 there answered with no records.
+PROBLEM_WINDOW_HIGH: tuple[int, int] = (134, 147)
+
+
+def panel_problem_records_high() -> Command:
+    """The same ``I~status`` query for table indexes 134-146, where an L7000 keeps its specials.
+
+    Seen live on an L7000 (firmware 07.00700): index 134 reads ``0(`b`` while the system battery
+    is low, every record there starts with ``0``.  The ``I>-1`` guard stops the walk at the end
+    of the table, as in the zone record pages; an L5100 answers the guarded query for indexes it
+    does not have with no records, and does not answer the unguarded one at all."""
+    low, high = PROBLEM_WINDOW_HIGH
+    return Command(f'A1Zn#20#23#0=I,{low}[I<{high}&I>-1{{#"\\r"#(+,I,"~",e.)+I}}')
 
 
 def zone_extras() -> Command:
     """``N~loop~serial~response_type`` for every enrolled zone (attributes ``r``, ``q``, ``g``)."""
-    return Command('A1Zn#20#23#0=I,0[I>-1{?w%"+"{#"\\r"#(+,N,"~",r,"~",q,"~",g.)}+I}')
+    return Command("A1Zn#20#23#0=I,0[I>-1" + _EXTRAS_BODY)
+
+
+def zone_extras_window(low: int, high: int) -> Command:
+    """:func:`zone_extras` for table indexes ``[low, high)`` only (for a refused full query)."""
+    return _window(low, high, _EXTRAS_BODY)
 
 
 def zone_settings() -> Command:
@@ -140,7 +185,12 @@ def zone_settings() -> Command:
     a panel does not answer it, the zone list and its loop / serial / response type
     are not affected.
     """
-    return Command('A1Zn#20#23#0=I,0[I>-1{?w%"+"{#"\\r"#(+,N,"~",h,"~",u,"~",v,"~",O,"~",l.)}+I}')
+    return Command("A1Zn#20#23#0=I,0[I>-1" + _SETTINGS_BODY)
+
+
+def zone_settings_window(low: int, high: int) -> Command:
+    """:func:`zone_settings` for table indexes ``[low, high)`` only (for a refused full query)."""
+    return _window(low, high, _SETTINGS_BODY)
 
 
 def response_type_names() -> Command:
@@ -167,17 +217,30 @@ def disarm_prepare() -> Command:
 def restart_exit_delay() -> Command:
     """Restart the exit delay: the panel's Restart button.  Verified on a real panel.
 
-    Only meaningful while the exit countdown runs, needs no code, and the panel allows ONE
-    restart per arming (a second one is ignored).  The panel answers with a ``$0`` push and the
-    countdown goes back to its full length.  (Quick Exit, once armed, is a different action: the
-    quick-arm command of the current mode is sent again; it is not offered here.)
+    Only meaningful while the exit countdown runs, and needs no code.  The panel accepts any number
+    of restarts from an enrolled keypad, although its own screen allows one per arming; this
+    integration sends one restart per arming (``control.async_restart_exit`` refuses a second).
+    The panel answers with a ``$0`` push and the countdown goes back to its full length.  (Quick
+    Exit, once armed, is a different action: the quick-arm command of the current mode is sent
+    again; it is not offered here.)
     """
     return Command("A1Pt=B")
+
+
+def set_chime(on: bool) -> Command:
+    """Turn the panel-wide chime on or off; needs no code.  Verified on an L7000 (07.00700).
+
+    Only while disarmed: an armed panel acknowledges it like any command and does nothing, not even
+    after the disarm.  The change shows as the ``.`` of the partition state and in the options.
+    """
+    return Command(f"A1Pt=d,{int(on)}")
 
 
 #: The panic kinds the panel accepts, by number
 #: (tried in the panel's test mode): 29 Fire (zone 95), 30 Medical (zone 96), 31 Police (zone 99).
 PANIC_KINDS: dict[str, int] = {"fire": 29, "medical": 30, "police": 31}
+#: The zone each of them sets off.
+PANIC_ZONES: dict[str, int] = {"fire": 95, "medical": 96, "police": 99}
 
 
 def panic(kind: str) -> Command:
@@ -197,19 +260,24 @@ def disarm_with_code(code: str) -> Command:
     return _with_code(code, "D")
 
 
-#: Partition states that can be written to arm: away, stay, away instant, stay instant.
-ARM_STATES: tuple[str, ...] = ("AW", "ST", "AI", "SI")
+#: Partition states that can be written to arm: away, stay, away instant, stay instant, night stay.
+#: ``NS`` was only seen on an L7000 (firmware 07.00700), and only written there as a Quick Arm.
+ARM_STATES: tuple[str, ...] = ("AW", "ST", "AI", "SI", "NS")
 
 
 def arm_quick(state: str) -> Command:
-    """Quick Arm into ``state`` (no code).  Verified for ``AW`` ``ST`` ``AI`` ``SI``."""
+    """Quick Arm into ``state`` (no code).  Verified for ``AW`` ``ST`` ``AI`` ``SI``, and
+    ``NS`` on an L7000.
+
+    ONLY while the panel's Quick Arm option is on: with the option off the panel reboots when it
+    gets this command (seen on an L5100 and an L7000)."""
     if state not in ARM_STATES:
         raise ValueError(f"cannot arm into {state!r}")
     return Command(f'A1Pt=b,"{state}"')
 
 
 def arm_with_code(code: str, state: str) -> Command:
-    """Arm into ``state`` with a code.  Verified on a real panel for all four states.  A single
+    """Arm into ``state`` with a code.  Verified on a real panel for all states but ``NS``.  A single
     message: unlike a disarm, no :func:`disarm_prepare` (``A1Pt=F=H``) is sent first."""
     if state not in ARM_STATES:
         raise ValueError(f"cannot arm into {state!r}")

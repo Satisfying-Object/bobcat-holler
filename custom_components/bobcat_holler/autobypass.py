@@ -123,7 +123,7 @@ class LowBatteryBypass:
         reporting = {n for n, s in status.zone_status.items() if s.low_battery and n in zones}
         # Life safety first: such a zone, and any zone on the same transmitter, is never bypassed.
         protected = {n for n in reporting if zones[n].always_on or zones[n].serial in shared}
-        candidates = {n for n in reporting - protected if zones[n].can_bypass}
+        candidates = {n for n in reporting - protected if zones[n].may_bypass}
         # A way in (a door, a window) is bypassed only when the user opted in: the low-battery
         # report is a radio message anyone nearby could fake, and a bypassed door is an open door.
         everything = bool(self._entry.options.get(CONF_AUTO_BYPASS_PERIMETER))
@@ -143,7 +143,7 @@ class LowBatteryBypass:
         if not view.disarmed or view.programming or view.countdown is not None or view.triggered:
             return
         for zone in sorted(low):
-            if not status.zone_status[zone].bypassed:
+            if zones[zone].can_bypass and not status.zone_status[zone].bypassed:
                 await self._bypass(zone)
 
     @callback

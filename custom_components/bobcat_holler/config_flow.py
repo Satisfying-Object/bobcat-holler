@@ -50,6 +50,7 @@ from .const import (
     CONF_CODE,
     CONF_IDENTITY,
     CONF_MOTION_HOLD,
+    CONF_NATIVE_NIGHT,
     DEFAULT_MOTION_HOLD,
     DOMAIN,
     ENROLL_TIMEOUT,
@@ -88,6 +89,7 @@ _OPTIONS = {
         CONF_AUTO_BYPASS_LOW_BATTERY,
         CONF_AUTO_BYPASS_PERIMETER,
         CONF_ALLOW_PANIC,
+        CONF_NATIVE_NIGHT,
     )
 }
 # Not a yes/no like the rest: how long a motion zone's Occupancy sensor holds on (seconds).  One
@@ -151,7 +153,7 @@ def moved_title(entry: ConfigEntry, host: str) -> str:
 
 async def connect_enrolled(host: str, identity: bytes) -> Session:
     """Open a verification session for an already-enrolled identity."""
-    bind = await handshake(identity, panel_ip=host, timeout=HANDSHAKE_TIMEOUT)
+    bind = await handshake(identity, panel_ip=host, fixed_port=True, timeout=HANDSHAKE_TIMEOUT)
     session = Session(host, bind, keepalive_interval=None)
     await session.connect()
     return session

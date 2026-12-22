@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
-from .const import ISSUE_DELETE_KEYPAD
+from .const import ISSUE_CODE_LOCKOUT, ISSUE_DELETE_KEYPAD
 from .control import async_set_bypass
 from .models import BobcatHollerConfigEntry
 from .service import run_control
@@ -68,8 +68,9 @@ class RestoreZoneFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
-class DeleteKeypadFlow(RepairsFlow):
-    """The notice after the integration was deleted: has the keypad been deleted on the panel?"""
+class ConfirmFlow(RepairsFlow):
+    """A notice that Submit simply removes: the keypad left on the panel after the integration was
+    deleted, and too many wrong codes."""
 
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
         return await self.async_step_confirm()
@@ -79,8 +80,9 @@ class DeleteKeypadFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         if user_input is not None:
             return self.async_create_entry(data={})
-        # The repair dialog shows THIS text, not the issue's: it needs the panel's address and the
-        # end of the keypad's ID, which the issue carries as its placeholders.
+        # The repair dialog shows THIS text, not the issue's: what it needs filled in (the panel's
+        # address and the end of the keypad's ID, or the list of events) the issue carries as its
+        # placeholders.
         issue = ir.async_get(self.hass).async_get_issue(self.handler, self.issue_id)
         return self.async_show_form(
             step_id="confirm",
@@ -95,7 +97,7 @@ async def async_create_fix_flow(
     data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
     """Create the flow for a fixable notice of this integration."""
-    if issue_id.startswith(f"{ISSUE_DELETE_KEYPAD}_"):
-        return DeleteKeypadFlow()
+    if issue_id.startswith((f"{ISSUE_DELETE_KEYPAD}_", f"{ISSUE_CODE_LOCKOUT}_")):
+        return ConfirmFlow()
     assert data is not None
     return RestoreZoneFlow(str(data["entry_id"]), int(cast(int, data["zone"])))

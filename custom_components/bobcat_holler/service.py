@@ -7,10 +7,9 @@ from typing import NoReturn
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
-from .control import TYPED_CODE, ControlError, InvalidCode, TooManyAttempts
+from .control import TYPED_CODE, ControlError, InvalidCode
 from .models import BobcatHollerConfigEntry
 
 
@@ -26,38 +25,23 @@ async def run_control(
     A code the user typed for this one action is simply reported when it is wrong: there is
     nothing stored to ask them to replace.
     """
-    issue_id = f"code_lockout_{entry.entry_id}"
     token = TYPED_CODE.set(not stored_code_used)
     try:
         await action
     except ControlError as err:
         if isinstance(err, InvalidCode) and stored_code_used:
             entry.async_start_reauth(hass)
-        if isinstance(err, InvalidCode | TooManyAttempts) and (
-            entry.runtime_data.client.code_lockout_remaining() > 0
-        ):
-            # Too many wrong codes: tell the owner, in case it was not them.
-            ir.async_create_issue(
-                hass,
-                DOMAIN,
-                issue_id,
-                config_entry_id=entry.entry_id,
-                is_fixable=False,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key="code_lockout",
-            )
-        _raise(err)
-    else:
-        if entry.runtime_data.client.code_lockout_remaining() <= 0:
-            ir.async_delete_issue(hass, DOMAIN, issue_id)  # (nothing happens when there is none)
+        _raise(err, typed=not stored_code_used)
     finally:
         TYPED_CODE.reset(token)
 
 
-def _raise(err: ControlError) -> NoReturn:
+def _raise(err: ControlError, *, typed: bool = False) -> NoReturn:
     error_class = ServiceValidationError if err.user_error else HomeAssistantError
+    # A wrong typed code has its own message: the other one is about replacing the stored code.
+    key = "invalid_typed_code" if typed and isinstance(err, InvalidCode) else err.key
     raise error_class(
         translation_domain=DOMAIN,
-        translation_key=err.key,
+        translation_key=key,
         translation_placeholders=err.placeholders,
     ) from err

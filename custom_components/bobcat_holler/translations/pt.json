@@ -1,6 +1,6 @@
 {
   "config": {
-    "flow_title": "Painel de alarme ({host})",
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Conectar ao painel de alarme",
@@ -147,11 +147,17 @@
     "invalid_code": {
       "message": "O painel rejeitou o código de alarme guardado. Abra a integração e informe o código atual."
     },
+    "invalid_typed_code": {
+      "message": "O painel rejeitou o código que você digitou."
+    },
     "not_ready": {
       "message": "O painel não está pronto para armar ({mode}): há uma zona aberta ou com falha. Feche-a primeiro."
     },
     "already_armed": {
       "message": "O painel já está armado. Desarme-o antes de armar {mode}."
+    },
+    "in_programming": {
+      "message": "O painel está em programação. Tente novamente quando ela terminar."
     },
     "arm_failed": {
       "message": "O painel não armou ({mode}). Verifique se há zonas abertas ou problemas."
@@ -184,7 +190,13 @@
       "message": "O painel está armado. Desarme-o para silenciar um alarme."
     },
     "clear_alarm_failed": {
-      "message": "O painel não limpou o alarme. Verifique o código guardado e o painel."
+      "message": "O painel ainda mostra um alarme, um erro de saída ou um problema de sensor ou de violação depois da ordem para limpar. Verifique o painel."
+    },
+    "chime_not_now": {
+      "message": "O sino do painel só pode ser alterado enquanto o painel está desarmado e não está em programação nem em teste."
+    },
+    "chime_failed": {
+      "message": "O painel não alterou o seu sino."
     },
     "not_in_exit_delay": {
       "message": "O atraso de saída não está em andamento. Só é possível reiniciar enquanto o painel faz a contagem regressiva depois de armar."
@@ -239,7 +251,14 @@
     },
     "code_lockout": {
       "title": "Muitos códigos de alarme errados",
-      "description": "Vários códigos errados foram enviados ao painel de alarme pelo Home Assistant; por isso os códigos digitados são recusados por alguns minutos. Se não foi você, alguém com acesso ao Home Assistant pode estar tentando adivinhar o código: verifique quem pode usar as suas ações e mude o código no painel."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Muitos códigos de alarme errados",
+            "description": "Vários códigos errados foram enviados ao painel de alarme pelo Home Assistant; por isso os códigos digitados foram recusados por algum tempo. Isso aconteceu nestes momentos (entre parênteses, o número de códigos errados):\n\n{events}\n\nSe não foi você, alguém com acesso ao Home Assistant pode estar tentando adivinhar o código: verifique quem pode usar as suas ações e mude o código no painel.\n\nSelecione Enviar para dispensar este aviso. Ele volta se acontecer de novo."
+          }
+        }
+      }
     },
     "low_battery_not_bypassed": {
       "title": "{zone} está com a bateria baixa (não anulada)",
@@ -255,7 +274,7 @@
         "step": {
           "confirm": {
             "title": "Teclado excluído?",
-            "description": "A integração foi excluída, mas o painel ainda lista o Home Assistant como um teclado, ocupando uma das suas quatro vagas de teclado. No painel ({host}), abra Ferramentas, digite o Código Mestre Usuário, selecione Teclado, localize a entrada cujo ID termina em {keypad_id} e exclua-a. Faça isso agora que a integração não existe mais: se o Home Assistant ainda estivesse conectado com a tela Teclado do painel aberta, o painel o cadastraria de novo.\n\nEscolha Enviar depois de excluir a entrada no painel; este aviso então some."
+            "description": "A integração foi excluída, mas o painel ainda lista o Home Assistant como um teclado, ocupando uma das suas quatro vagas de teclado. No painel ({host}), abra Ferramentas, digite o Código Mestre Usuário, selecione Teclado, localize a entrada {keypad_id} (os dois pares são o final do ID) e exclua-a. Faça isso agora que a integração não existe mais: se o Home Assistant ainda estivesse conectado com a tela Teclado do painel aberta, o painel o cadastraria de novo.\n\nEscolha Enviar depois de excluir a entrada no painel; este aviso então some."
           }
         }
       }
@@ -271,14 +290,16 @@
           "auto_bypass_low_battery": "Anular zonas que informam bateria baixa",
           "allow_panic_buttons": "Permitir botões de pânico",
           "auto_bypass_perimeter": "Anular também zonas de perímetro e de entrada",
-          "motion_hold": "Retenção de movimento (segundos)"
+          "motion_hold": "Retenção de movimento (segundos)",
+          "native_night_stay": "Noite arma o modo noturno do painel"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Quando ativada, uma zona que desaparece do painel é removida do Home Assistant junto com o seu dispositivo.",
           "auto_bypass_low_battery": "Quando ativada, um sensor sem fio interno (um que o painel trata como Seguidor interior ou Interior com atraso, como um sensor de movimento dentro da casa) que informa bateria baixa é anulado assim que o painel é desarmado, e de novo a cada desarme até a bateria ser trocada. O painel ignora anulações enquanto está armado; por isso um sensor que informa isso no meio da noite é anulado no desarme seguinte. A desvantagem: uma zona anulada não é monitorada enquanto o painel está armado. Portas e janelas só são anuladas com a opção seguinte; zonas de incêndio, monóxido de carbono, pânico e 24 horas nunca são. Precisa do código guardado; por isso não é oferecida quando você digita o código a cada vez.",
           "allow_panic_buttons": "Quando ativada, são criados três botões (Incêndio, Médica, Polícia), cada um desativado até você ativá-lo. Apertar um gera um alarme REAL: as sirenes tocam e o painel avisa a central de monitoramento. Limpe-o com o botão Limpar alarmes e violação ou desarmando. Deixe desativada, a menos que precise.",
           "auto_bypass_perimeter": "Somente com a opção anterior. Por padrão, apenas as zonas internas (Seguidor interior ou Interior com atraso, como um sensor de movimento dentro da casa) são anuladas por bateria baixa. Quando ativada, toda outra zona que possa ser anulada também é: portas, janelas e qualquer sensor com resposta de perímetro ou de entrada, inclusive sensores de movimento. Cuidado: um aviso de bateria baixa é uma mensagem de rádio que alguém por perto poderia falsificar, e uma zona anulada assim pode ser uma entrada desprotegida enquanto o painel está armado.",
-          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser."
+          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser.",
+          "native_night_stay": "Por padrão, Armar noite arma Stay Instant (em casa sem atraso de entrada), que todos os painéis compatíveis têm. Quando ativada, arma o modo noturno próprio do painel (Night Stay): em casa, mais os sensores de movimento internos definidos como Arm Night = Yes no painel. Apenas para um painel que ofereça Night Stay, com pelo menos um sensor de movimento definido assim. Testado apenas no L7000."
         }
       },
       "init_no_code": {
@@ -287,12 +308,14 @@
         "data": {
           "auto_remove_deleted_zones": "Remover as entidades de zonas excluídas",
           "allow_panic_buttons": "Permitir botões de pânico",
-          "motion_hold": "Retenção de movimento (segundos)"
+          "motion_hold": "Retenção de movimento (segundos)",
+          "native_night_stay": "Noite arma o modo noturno do painel"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Quando ativada, uma zona que desaparece do painel é removida do Home Assistant junto com o seu dispositivo.",
           "allow_panic_buttons": "Quando ativada, são criados três botões (Incêndio, Médica, Polícia), cada um desativado até você ativá-lo. Apertar um gera um alarme REAL: as sirenes tocam e o painel avisa a central de monitoramento. Limpe-o com o botão Limpar alarmes e violação ou desarmando. Deixe desativada, a menos que precise.",
-          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser."
+          "motion_hold": "Por quanto tempo o sensor de Ocupação de uma zona de movimento permanece ligado depois de o painel informar movimento pela última vez. Um detector de movimento sem fio dorme cerca de três minutos após cada transmissão para economizar bateria, então durante a maior parte desse tempo a zona é lida como fechada por muito movimento que haja: o off do sensor de Movimento significa apenas que nada foi transmitido, nunca que o ambiente está vazio. O sensor de Ocupação permanece ligado durante esse intervalo, e a retenção reinicia a cada movimento informado. O padrão é um pouco mais de três minutos, para que alguém que continue se movendo não apareça brevemente como ausente. Defina 0 para desligar a retenção, e o sensor de Ocupação segue a zona exatamente. Os sensores de Ocupação ficam desativados até você ativar os que quiser.",
+          "native_night_stay": "Por padrão, Armar noite arma Stay Instant (em casa sem atraso de entrada), que todos os painéis compatíveis têm. Quando ativada, arma o modo noturno próprio do painel (Night Stay): em casa, mais os sensores de movimento internos definidos como Arm Night = Yes no painel. Apenas para um painel que ofereça Night Stay, com pelo menos um sensor de movimento definido assim. Testado apenas no L7000."
         }
       }
     }
@@ -303,7 +326,7 @@
         "name": "Alimentação CA"
       },
       "panel_battery": {
-        "name": "Bateria de reserva baixa"
+        "name": "Bateria de reserva"
       },
       "panel_tamper": {
         "name": "Violação da tampa"
@@ -325,6 +348,9 @@
       },
       "zone_tamper": {
         "name": "Violação"
+      },
+      "panel_silent_alarm": {
+        "name": "Alarme silencioso"
       },
       "panel_connected": {
         "name": "Conectado"
@@ -379,6 +405,9 @@
       }
     },
     "switch": {
+      "panel_chime": {
+        "name": "Sino"
+      },
       "zone_bypass": {
         "name": "Anular"
       }
@@ -436,6 +465,9 @@
       },
       "zone_device_type": {
         "name": "Tipo de aparelho"
+      },
+      "zone_chime_sound": {
+        "name": "Som do sino"
       },
       "zone_user": {
         "name": "Número do usuário"

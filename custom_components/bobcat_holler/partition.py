@@ -34,6 +34,7 @@ class Arm(StrEnum):
 
     AWAY = "away"
     STAY = "stay"
+    NIGHT = "night"  # the panel's own Night Stay, which newer models have
 
 
 # state code -> (arm mode, instant).  ``None`` mode means a disarmed-family code.
@@ -42,6 +43,8 @@ _ARMED: dict[str, tuple[Arm, bool]] = {
     "AI": (Arm.AWAY, True),
     "ST": (Arm.STAY, False),
     "SI": (Arm.STAY, True),
+    # Seen on an L7000 (firmware 07.00700): stay, plus the interior zones set to Arm Night = Yes.
+    "NS": (Arm.NIGHT, False),
 }
 # Disarmed family: DR ready, DN not ready for anything, Dn not ready to arm *away* (Stay is
 # still possible, e.g. only interior zones are open).  DW, DS and DG are the panel's Walk Test, RF

@@ -5,8 +5,10 @@ Everything here comes from per-zone records the panel returns.  One record is::
     N ~ w ~ e ~ word1 ~ word2 ~ word3 ~ p0 ~ p1 ~ p2
 
 * ``N``   the zone number (the same number the ``0S`` zone pushes use).  Never use the panel's
-  internal *index* instead: it is ``N - 1`` for ordinary zones but not for all of them (the keypad
-  panic zones 95, 96 and 99 sit at indexes 85-87).
+  internal *index* instead: it is ``N - 1`` for ordinary zones but not for all of them.  Seen on an
+  L5100 the keypad panic zones 95, 96 and 99 sit at indexes 85-87 and the panel's special records
+  at 92-99; on an L7000 (firmware 07.00700) zones 180-187 sit at indexes 119-126, zones 95, 96 and
+  99 at 127-129, and the special records at 134-146.
 * ``w``   fixed attributes of the zone: ``+`` enrolled, ``*`` can be bypassed, ``F`` fire type,
   ``k`` keypad panic.
 * ``e``   the zone's live status: ``1`` followed by flags -- ``!`` open while disarmed, ``%`` open
@@ -96,6 +98,23 @@ _DEVICE_TYPE_KINDS: dict[int, ZoneKind] = {
 }
 
 
+#: The choices of a zone's Chime setting, by the number the panel stores (each one set on an L7000
+#: and read back).  An L5100 only offers yes and no, which are 1 and 0.
+CHIME_SOUNDS: tuple[str, ...] = (
+    "Disabled",
+    "Standard",
+    "Melody",
+    "Melody Long",
+    "Ascend",
+    "Ascend Long",
+    "Alert 1",
+    "Alert 2",
+    "Doorbell 1",
+    "Doorbell 2",
+    "Evolve",
+)
+
+
 @dataclass(frozen=True, slots=True)
 class ZoneInfo:
     """The fixed description of a zone."""
@@ -103,7 +122,9 @@ class ZoneInfo:
     number: int
     words: tuple[str, str, str]
     kind: ZoneKind
-    bypassable: bool
+    #: The panel's own answer (``*``).  It leaves the ``*`` out for EVERY zone while it is armed, so
+    #: that answer only counts while disarmed: ``None`` is a zone only ever read while armed.
+    bypassable: bool | None
     fire: bool
     keypad_panic: bool
     attributes: str  # the raw ``w`` string
@@ -114,7 +135,8 @@ class ZoneInfo:
     # input type: 3 supervised, 4 unsupervised (a key fob reads 5, a keypad panic zone 102)
     supervision: int | None = None
     alarm_report: bool | None = None  # the zone's Alarm Report setting
-    chime: bool | None = None  # the zone's Chime setting
+    chime: bool | None = None  # the zone chimes (its Chime setting is not Disabled)
+    chime_sound: int | None = None  # which sound: see ``CHIME_SOUNDS``
     device_type_code: int | None = None  # 854 Police ... 879 Garage Door
     user_number: int | None = None  # the user a key fob is assigned to (2 = Master); None if none
 
@@ -145,6 +167,13 @@ class ZoneInfo:
         return self.response_type in RESPONSE_INTERIOR
 
     @property
+    def chime_sound_name(self) -> str | None:
+        """The name of the zone's chime sound (``Sound 11`` for a number without a known name)."""
+        if (sound := self.chime_sound) is None:
+            return None
+        return CHIME_SOUNDS[sound] if sound < len(CHIME_SOUNDS) else f"Sound {sound}"
+
+    @property
     def silent(self) -> bool:
         """A silent-alarm or duress zone: its alarm is not announced at the panel, so it
         is never shown in Home Assistant either (a wall dashboard would give it away)."""
@@ -164,7 +193,12 @@ class ZoneInfo:
     @property
     def can_bypass(self) -> bool:
         """The panel allows bypassing it and we offer to (never for an always-on zone)."""
-        return self.bypassable and not self.always_on
+        return bool(self.bypassable) and not self.always_on
+
+    @property
+    def may_bypass(self) -> bool:
+        """As ``can_bypass``, or not known yet (only read while armed)."""
+        return self.bypassable is not False and not self.always_on
 
     @property
     def name(self) -> str:
@@ -180,7 +214,9 @@ class ZoneInfo:
 class ZoneStatus:
     """What a zone is doing now (decoded from ``e``)."""
 
-    open: bool  # open/faulted, whether disarmed (``!``) or armed (``%``)
+    # open/faulted, whether disarmed (``!``) or armed (``%``); None: not known, because the first
+    # read was made during the RF Sniffer Test
+    open: bool | None
     bypassed: bool
     alarm: bool
     trouble: bool
@@ -190,6 +226,7 @@ class ZoneStatus:
     # trouble letter ``s``: supervision lost, the sensor stopped reporting.  Shown as "supervision";
     # seen live on a real panel (``1`35s`).
     supervision_lost: bool = False
+    silent_alarm: bool = False  # ``_``: a silent alarm, or the memory of one
 
 
 QUIET = ZoneStatus(False, False, False, False, False, "1")
@@ -221,6 +258,7 @@ def parse_status(e: str) -> ZoneStatus:
         raw=e,
         low_battery="b" in flags and "`" in flags,
         supervision_lost="s" in flags and "`" in flags,
+        silent_alarm="_" in flags,
     )
 
 
@@ -313,7 +351,7 @@ class ZoneSettings:
 
     supervision: int | None
     alarm_report: bool | None
-    chime: bool | None
+    chime_sound: int | None  # 0: no chime
     device_type_code: int | None
     user: int | None = None  # attribute ``l``: the user a key fob is assigned to (0: none)
 
@@ -335,7 +373,7 @@ def parse_settings(fields: tuple[object, ...]) -> dict[int, ZoneSettings]:
         settings[key] = ZoneSettings(
             supervision=number(parts[0]),
             alarm_report=flag(parts[1]),
-            chime=flag(parts[2]),
+            chime_sound=number(parts[2]),
             device_type_code=number(parts[3]),
             user=number(parts[4]) if len(parts) > 4 else None,
         )
@@ -466,7 +504,10 @@ def with_extras(
             response_name=response,
             supervision=setting.supervision if setting else None,
             alarm_report=setting.alarm_report if setting else None,
-            chime=setting.chime if setting else None,
+            chime=None
+            if setting is None or setting.chime_sound is None
+            else setting.chime_sound != 0,
+            chime_sound=setting.chime_sound if setting else None,
             device_type_code=code,
             user_number=(setting.user or None) if setting else None,
         )

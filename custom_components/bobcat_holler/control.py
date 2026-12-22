@@ -95,6 +95,15 @@ class ClearAlarmFailed(ControlError):
     key = "clear_alarm_failed"
 
 
+class ChimeNotNow(ControlError):
+    key = "chime_not_now"
+    user_error = True
+
+
+class ChimeFailed(ControlError):
+    key = "chime_failed"
+
+
 class NotInExitDelay(ControlError):
     key = "not_in_exit_delay"
     user_error = True
@@ -122,6 +131,13 @@ class PanicFailed(ControlError):
     key = "panic_failed"
 
 
+class InProgramming(ControlError):
+    """Someone is in the panel's programming screens: it ignores commands until they leave."""
+
+    key = "in_programming"
+    user_error = True
+
+
 class ArmFailed(ControlError):
     key = "arm_failed"
 
@@ -131,7 +147,10 @@ class DisarmFailed(ControlError):
 
 
 def arm_state(mode: Arm, instant: bool) -> str:
-    """The partition state to write: away ``AW`` / instant ``AI``, stay ``ST`` / instant ``SI``."""
+    """The partition state to write: away ``AW`` / instant ``AI``, stay ``ST`` / instant ``SI``,
+    the panel's own Night Stay ``NS`` (which has no instant variant)."""
+    if mode is Arm.NIGHT:
+        return "NS"
     return {(Arm.AWAY, False): "AW", (Arm.AWAY, True): "AI", (Arm.STAY, False): "ST"}.get(
         (mode, instant), "SI"
     )
@@ -178,6 +197,20 @@ async def _valid_code(client: PanelClient, code: str) -> bool:
         raise InvalidCode(str(err)) from err
 
 
+async def _check_typed_code(client: PanelClient, code: str | None) -> None:
+    """Check a typed code even when it turns out that there is nothing to do with it: answering
+    "done" to a wrong code would mislead, and would leave it out of the count of wrong ones."""
+    if code is not None and TYPED_CODE.get() and not await _valid_code(client, code):
+        raise InvalidCode
+
+
+async def _quick_arm_allowed(client: PanelClient) -> bool:
+    try:
+        return await client.async_quick_arm_allowed()
+    except (PanelUnavailable, SessionError) as err:
+        raise ConnectionLost(str(err)) from err
+
+
 async def async_arm(
     client: PanelClient,
     mode: Arm,
@@ -186,7 +219,11 @@ async def async_arm(
     instant: bool = False,
     timeout: float = CONFIRM_TIMEOUT,
 ) -> None:
-    """Arm the partition ``mode``-way (no entry delay if ``instant``); wait for the panel."""
+    """Arm the partition ``mode``-way (no entry delay if ``instant``); wait for the panel.
+
+    With a ``code`` the panel is always armed with it.  Without one, Quick Arm is used, and only
+    when the panel says that the option is on.
+    """
     label = _label(mode, instant)
     view = current_view(client)
     if view.arm is mode and view.instant == instant:
@@ -195,31 +232,31 @@ async def async_arm(
         raise AlreadyArmed(mode=label)  # switching modes means disarming first
     if mode is Arm.AWAY and view.ready is False:
         raise NotReady(mode=label)
-    if mode is Arm.STAY and view.can_arm_stay is False:
+    if mode in (Arm.STAY, Arm.NIGHT) and view.can_arm_stay is False:
         raise NotReady(mode=label)
     if view.programming:
         # A panel in its programming screens is disarmed, but it is being programmed.
-        raise ArmFailed("someone is in the panel's programming screens")
+        raise InProgramming
     if not view.disarmed:
-        raise ArmFailed(f"the panel is in an unexpected state ({view.code})")
+        raise ArmFailed(f"the panel is in an unexpected state ({view.code})", mode=label)
 
     def armed(status: PanelStatus) -> bool:
         v = _status_view(status)
         return v is not None and v.arm is mode and v.instant == instant
 
     state = arm_state(mode, instant)
-    await _send(client, commands.arm_quick(state))
-    if await client.async_wait_status(armed, timeout):
-        return
-
-    # Quick Arm is an installer option; without it the panel needs the code.  Unlike a disarm,
-    # arming with a code sends no ``disarm_prepare`` first.
-    if code is None:
-        raise CodeRequired  # Quick Arm is off on this panel and there is no stored code to use
-    _LOGGER.warning("the panel did not arm on a quick-arm command; retrying with the code")
-    if not await _valid_code(client, code):
-        raise InvalidCode
-    await _send(client, commands.arm_with_code(code, state))
+    if code is not None:
+        # Unlike a disarm, arming with a code sends no ``disarm_prepare`` first.
+        if not await _valid_code(client, code):
+            raise InvalidCode
+        await _send(client, commands.arm_with_code(code, state))
+    else:
+        # NEVER quick-arm on a guess: with its Quick Arm option off the panel does not refuse the
+        # command, it REBOOTS (seen on an L5100 and an L7000).  So the option is read again now,
+        # and anything but a clear "on" means that a code is needed.
+        if not await _quick_arm_allowed(client):
+            raise CodeRequired
+        await _send(client, commands.arm_quick(state))
     if not await client.async_wait_status(armed, timeout):
         raise ArmFailed(mode=label)
 
@@ -232,11 +269,13 @@ async def async_disarm(
     if view.programming:
         # Disarmed already, but someone is in the programming screens; say so instead of either
         # reporting success or waiting for a confirmation the panel will not send.
-        raise DisarmFailed("someone is in the panel's programming screens")
+        raise InProgramming
     # A disarmed partition still needs the Off sequence while something is latched: a remembered
-    # alarm, a bypassed zone, or a trouble such as a tamper.  Seen live: the first Off acknowledges
-    # an alarm or trouble and the second clears it; bypasses clear on the first.
-    if view.disarmed and not (view.alarm_present or view.bypassed or view.troubles):
+    # alarm or exit error, a bypassed zone, or a trouble such as a tamper.  Seen live: the first Off
+    # acknowledges an alarm or trouble and the second clears it; bypasses and an exit error clear
+    # on the first.
+    if view.disarmed and not (needs_clearing(client.status) or view.bypassed or view.troubles):
+        await _check_typed_code(client, code)
         return
     if code is None:
         raise CodeRequired
@@ -263,11 +302,16 @@ async def async_set_bypass(
     """Bypass (or stop bypassing) one zone and wait until the panel reports it."""
     view = current_view(client)
     info = client.status.zones.get(zone)
-    if info is None or not info.can_bypass:
+    if info is None or info.always_on:
         raise NotBypassable  # smoke, heat, CO and panic zones can never be bypassed
     if view.arm is not None:
-        raise BypassWhileArmed
+        raise BypassWhileArmed  # (and what the panel lets us bypass is only known while disarmed)
+    if view.programming:
+        raise InProgramming  # the panel would acknowledge the bypass and not do it
+    if not info.can_bypass:
+        raise NotBypassable
     if _zone_bypassed(client.status, zone) is bypass:
+        await _check_typed_code(client, code)
         return
     if code is None:
         raise CodeRequired
@@ -300,6 +344,7 @@ async def async_clear_bypasses(
     if view.arm is not None:
         raise BypassWhileArmed  # the same sequence would disarm the system
     if not view.bypassed:
+        await _check_typed_code(client, code)
         return
     await async_disarm(client, code, timeout=timeout)
 
@@ -312,16 +357,29 @@ async def async_clear_bypasses(
     await client.async_refresh_zone_status()  # the zones' own flags: do not wait for a push
 
 
-def needs_clearing(view: PartitionView) -> bool:
-    """Something the panel keeps showing until an Off sequence: an alarm, an exit error or a
-    sensor's latched tamper (seen live: it stays after the cover is closed)."""
+def _partition_needs_clearing(view: PartitionView) -> bool:
     return view.alarm_present or view.exit_error or "tamper" in view.troubles
+
+
+def needs_clearing(status: PanelStatus) -> bool:
+    """Something the panel keeps showing until an Off sequence: an alarm, an exit error, a
+    sensor's latched tamper, the panel's own case tamper (seen live: a tamper stays after the
+    cover is closed) or the lost supervision of a sensor that has reported since.  The case tamper
+    is in the panel's own report and the supervision in the zones', not in the partition state."""
+    view = _status_view(status)
+    if view is None:
+        return False
+    return (
+        _partition_needs_clearing(view)
+        or bool(status.problems and status.problems.cover_tamper)
+        or bool(status.supervision_latched)
+    )
 
 
 async def async_clear_alarm(
     client: PanelClient, code: str | None, *, timeout: float = CONFIRM_TIMEOUT
 ) -> None:
-    """Clear an alarm, exit error or latched sensor tamper still shown: the panel's Off sequence.
+    """Clear an alarm, exit error or latched trouble still shown: the panel's Off sequence.
 
     The first Off sequence silences an alarm and the second clears the display, so one or two
     sequences are sent, whichever the panel needs.  Refused while armed: the same sequence would
@@ -330,19 +388,21 @@ async def async_clear_alarm(
     view = current_view(client)
     if view.arm is not None:
         raise ClearAlarmWhileArmed
-    if not needs_clearing(view):
+    if not needs_clearing(client.status):
+        await _check_typed_code(client, code)
         return
 
     def cleared(status: PanelStatus) -> bool:
         v = _status_view(status)
-        return v is not None and not needs_clearing(v)
+        return v is not None and not _partition_needs_clearing(v)
 
     for _ in range(2):
         await async_disarm(client, code, timeout=timeout)
         if await client.async_wait_status(cleared, timeout):
             await client.async_refresh_zone_status()
             await client.async_refresh_problems()  # a case tamper clears without a push
-            return
+            if not needs_clearing(client.status):
+                return
     raise ClearAlarmFailed
 
 
@@ -377,16 +437,46 @@ async def async_restart_exit(client: PanelClient, *, timeout: float = CONFIRM_TI
         raise RestartFailed
 
 
+async def async_set_chime(
+    client: PanelClient, on: bool, *, timeout: float = CONFIRM_TIMEOUT
+) -> None:
+    """Turn the panel-wide chime on or off (needs no code) and wait until the panel shows it."""
+    if current_view(client).ready is None:
+        raise ChimeNotNow  # armed, in programming or in a test mode: the panel would ignore it
+
+    def done(status: PanelStatus) -> bool:
+        return status.options is not None and status.options.chime_enabled is on
+
+    if done(client.status):
+        return
+    await _send(client, commands.set_chime(on))
+    if await client.async_wait_status(done, timeout):
+        return
+    # The panel normally pushes the change; ask once in case that push was missed.
+    try:
+        await client.async_refresh_options()
+    except (PanelUnavailable, SessionError) as err:
+        raise ConnectionLost(str(err)) from err
+    if not done(client.status):
+        raise ChimeFailed
+
+
 async def async_panic(client: PanelClient, kind: str, *, timeout: float = CONFIRM_TIMEOUT) -> None:
     """Raise a Fire, Medical or Police panic alarm (needs no code); wait for the panel to show it.
 
     This is a real alarm.  Clear it with the *Clear alarms and tamper* button or a disarm.
+
+    A panic zone with a silent response type (seen on an L7000: Police, 24 Hour Silent) raises a
+    silent alarm, so that is what confirms it.  For any other zone a silent alarm does not count.
     """
+    zone = client.status.zones.get(commands.PANIC_ZONES[kind])
+    silent = zone is not None and zone.silent
     await _send(client, commands.panic(kind))
 
     def alarming(status: PanelStatus) -> bool:
         v = _status_view(status)
-        return v is not None and v.alarm_present
+        return v is not None and (v.alarm_present or (silent and v.silent))
 
     if not await client.async_wait_status(alarming, timeout):
         raise PanicFailed
+    _LOGGER.info("%s %s alarm raised", "silent" if silent else "audible", kind)

@@ -6,6 +6,7 @@ from . import commands
 from .codec import (
     PartitionState,
     Push,
+    Rejected,
     Response,
     Unknown,
     parse_partition_state,
@@ -20,6 +21,7 @@ from .errors import (
     HandshakeError,
     HandshakeTimeout,
     ProtocolError,
+    QueryRejected,
     SessionError,
 )
 from .options import PartitionOptions, parse_partition_options
@@ -37,6 +39,8 @@ __all__ = [
     "PartitionState",
     "ProtocolError",
     "Push",
+    "QueryRejected",
+    "Rejected",
     "Response",
     "Session",
     "SessionError",

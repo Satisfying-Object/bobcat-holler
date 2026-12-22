@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_CODE, CONF_IDENTITY
 from .firmware import parse_firmware
@@ -30,6 +31,14 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry_data": async_redact_data(entry.data, TO_REDACT),
         "code_stored": entry.runtime_data.code is not None,
+        # every time typed codes were refused: when, and after how many wrong ones
+        "wrong_code_events": [
+            {
+                "time": dt_util.utc_from_timestamp(e["time"]).isoformat(timespec="seconds"),
+                "attempts": e["attempts"],
+            }
+            for e in entry.runtime_data.wrong_codes.events
+        ],
         "status": {
             "connected": status.connected,
             "firmware": status.firmware,

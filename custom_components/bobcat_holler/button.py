@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -19,7 +19,7 @@ from .control import (
 from .models import BobcatHollerConfigEntry
 from .partition import interpret
 from .protocol import commands
-from .registry import forget_entities
+from .registry import ZonesSeen, forget_entities
 from .service import run_control
 
 # Commands change the panel's state, so run them one at a time.
@@ -44,7 +44,8 @@ async def async_setup_entry(
         entities += [BobcatHollerClearBypasses(hass, entry), BobcatHollerClearAlarm(hass, entry)]
     if entry.options.get(CONF_ALLOW_PANIC):
         # Second layer: each one is also disabled until the user enables it for itself.
-        entities += [BobcatHollerPanic(hass, entry, kind) for kind in commands.PANIC_KINDS]
+        # Third: only while the panel uses its zone (its own screen hides the others too).
+        _follow_panic_zones(hass, entry, async_add_entities)
     else:
         # (disabled first: a button the user enabled must not come back enabled with the option)
         forget_entities(
@@ -55,6 +56,36 @@ async def async_setup_entry(
             disable_first=True,
         )
     async_add_entities(entities)
+
+
+def _follow_panic_zones(
+    hass: HomeAssistant,
+    entry: BobcatHollerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Offer each panic button only while its zone is in use, also when that changes later.
+
+    With the zone's response type set to Not Used the panel acknowledges a panic and does nothing
+    (seen on an L7000), and such a zone is not among the zones that are read.
+    """
+    client = entry.runtime_data.client
+    present: set[str] = set()
+    seen = ZonesSeen()
+
+    @callback
+    def sync() -> None:
+        zones = client.status.zones
+        if not seen.changed(zones) or not zones:
+            return  # (an empty list is a bad read, not "no panic zones")
+        wanted = {kind for kind, zone in commands.PANIC_ZONES.items() if zone in zones}
+        unwanted = tuple(f"_panic_{kind}" for kind in commands.PANIC_ZONES if kind not in wanted)
+        forget_entities(hass, entry, "button", lambda unique_id: unique_id.endswith(unwanted))
+        async_add_entities(BobcatHollerPanic(hass, entry, k) for k in sorted(wanted - present))
+        present.clear()
+        present.update(wanted)
+
+    sync()
+    entry.async_on_unload(client.add_listener(sync))
 
 
 class BobcatHollerRestartExit(ButtonEntity):
@@ -134,8 +165,7 @@ class BobcatHollerClearAlarm(BobcatHollerClearBypasses):
         partition = self._client.status.partition
         if not self._client.status.connected or partition is None:
             return False
-        view = interpret(partition)
-        return view.arm is None and needs_clearing(view)
+        return interpret(partition).arm is None and needs_clearing(self._client.status)
 
     async def async_press(self) -> None:
         await run_control(
@@ -147,7 +177,8 @@ class BobcatHollerPanic(ButtonEntity):
     """Raises a Fire, Medical or Police alarm: a REAL alarm (sirens, reported to monitoring).
 
     Two safeguards: the integration option *Allow panic buttons* (off by default) decides whether
-    these exist at all, and each one is disabled until the user enables it.  Needs no code.
+    these exist at all, and each one is disabled until the user enables it.  Needs no code.  Exists
+    only while the panel uses the zone it sets off.
     """
 
     _attr_has_entity_name = True

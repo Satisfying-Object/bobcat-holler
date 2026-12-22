@@ -16,6 +16,8 @@ CONF_AUTO_BYPASS_PERIMETER: Final = (
     "auto_bypass_perimeter"  # also perimeter and entry zones (off by default)
 )
 CONF_ALLOW_PANIC: Final = "allow_panic_buttons"  # off by default: the buttons raise a REAL alarm
+#: Option: the Night button arms the panel's own Night Stay instead of Stay Instant.
+CONF_NATIVE_NIGHT: Final = "native_night_stay"
 #: Option: how long a motion zone's Occupancy sensor stays on after the panel last reported motion.
 CONF_MOTION_HOLD: Final = "motion_hold"
 
@@ -71,6 +73,7 @@ ZONE_RESCAN_DELAY: Final = 1.0  # after the panel says programming ended, before
 ISSUE_KEYPAD_REMOVED: Final = "keypad_removed"
 #: After the entry is deleted: the panel still lists Home Assistant as a keypad (``_<entry id>``).
 ISSUE_DELETE_KEYPAD: Final = "delete_keypad"
+ISSUE_CODE_LOCKOUT: Final = "code_lockout"
 
 # Passed to the reauth flow (never stored) to say *why* it was started.
 REAUTH_REASON: Final = "reauth_reason"

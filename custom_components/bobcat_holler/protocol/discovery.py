@@ -104,6 +104,10 @@ class Answer:
     chain_byte: int  # the chain byte the panel uses to encrypt the bind
 
 
+#: The numbers of the panel's four keypad entries.
+KEYPAD_NUMBERS = range(120, 124)
+
+
 @dataclass(frozen=True)
 class Bind:
     """Result of a successful handshake: everything needed to open the TCP session."""
@@ -111,6 +115,16 @@ class Bind:
     panel_key: bytes
     next_iv: bytes
     panel_ip: str
+
+    @property
+    def keypad_number(self) -> int | None:
+        """The panel's number for this keypad (120 to 123, as on its Keypad screen).
+
+        Byte 2 of the decrypted bind: seen as 121 on an L7000 and 123 on an L5100, each the entry
+        that the panel's own screen lists with our ID.
+        """
+        number = self.next_iv[2]
+        return number if number in KEYPAD_NUMBERS else None
 
 
 def ip_to_bytes(ip: str) -> bytes:
@@ -218,8 +232,9 @@ class UnicastTransport:
 
     Used when the panel IP is already known, so multicast is not required.
     The panel replies unicast to our source port.  Pass ``bind_port=DISCOVERY_PORT``
-    for enrollment (the panel only challenges unknown identities from port 2562);
-    leave it at 0 (ephemeral) for reconnects of already-established identities.
+    for enrollment (the panel only challenges unknown identities from port 2562).  An L7000
+    (firmware 07.00700) also answers an already-enrolled identity only from port 2562 (3 of 3
+    handshakes from it, 0 of 3 from an ephemeral port); an L5100 answers from any port.
     """
 
     def __init__(self, panel_ip: str, *, port: int = DISCOVERY_PORT, bind_port: int = 0) -> None:
@@ -247,7 +262,11 @@ class UnicastTransport:
                 queue.put_nowait((data, addr[0]))
 
         loop = asyncio.get_running_loop()
-        self._transport, _ = await loop.create_datagram_endpoint(_Proto, sock=sock)
+        try:
+            self._transport, _ = await loop.create_datagram_endpoint(_Proto, sock=sock)
+        except BaseException:  # includes cancellation: never leak the bound discovery port
+            sock.close()
+            raise
         return self
 
     async def send(self, data: bytes) -> None:
@@ -399,6 +418,7 @@ async def handshake(
     panel_ip: str | None = None,
     local_ip: str | None = None,
     enrollment: bool = False,
+    fixed_port: bool = True,
     timeout: float = 90.0,
     poll_interval: float = 3.0,
     on_challenge: Callable[[str], None] | None = None,
@@ -406,11 +426,14 @@ async def handshake(
 ) -> Bind:
     """Enroll ``identity`` (panel in add-keypad mode) or reconnect it, over real UDP.
 
-    When ``panel_ip`` is known the polls are always sent unicast.  For reconnects
-    (``enrollment=False``) an ephemeral source port is used; the panel accepts unicast
-    polls from identities it already knows regardless of source port.  For enrollment
-    (``enrollment=True``) the socket is bound to ``DISCOVERY_PORT`` — the panel only
-    challenges unknown identities from that port, even over unicast.
+    When ``panel_ip`` is known the polls are always sent unicast.  The socket is bound to
+    ``DISCOVERY_PORT`` when ``fixed_port`` is true (the default) or for enrollment
+    (``enrollment=True``, which always uses it: the panel only challenges unknown identities from
+    that port, even over unicast).  Reconnecting an enrolled identity also needs the fixed port:
+    an L7000 (firmware 07.00700) answers it only from port 2562, while an L5100 answers from any
+    source port.  ``fixed_port=False`` selects an ephemeral port, which suits only the latter.
+    The fixed port is shared by every handshake in the process (``_HANDSHAKE_LOCK`` serializes
+    them, and the socket is bound with SO_REUSEADDR), so two panels never collide.
 
     When ``panel_ip`` is ``None`` (auto-scan path), multicast is used and ``local_ip``
     is required to select the outbound interface.  When ``panel_ip`` is known,
@@ -424,7 +447,7 @@ async def handshake(
     async with _HANDSHAKE_LOCK:
         transport: DiscoveryTransport
         if panel_ip is not None:
-            bind_port = DISCOVERY_PORT if enrollment else 0
+            bind_port = DISCOVERY_PORT if (enrollment or fixed_port) else 0
             transport = await UnicastTransport(panel_ip, bind_port=bind_port).open()
         else:
             transport = await MulticastTransport(local_ip).open()

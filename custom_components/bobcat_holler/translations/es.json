@@ -1,6 +1,6 @@
 {
   "config": {
-    "flow_title": "Panel de alarma ({host})",
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Conectar con el panel de alarma",
@@ -147,11 +147,17 @@
     "invalid_code": {
       "message": "El panel rechazó el código de alarma guardado. Abra la integración e introduzca el código actual."
     },
+    "invalid_typed_code": {
+      "message": "El panel rechazó el código que introdujo."
+    },
     "not_ready": {
       "message": "El panel no está listo para armar ({mode}): hay una zona abierta o con fallo. Ciérrela primero."
     },
     "already_armed": {
       "message": "El panel ya está armado. Desarme el panel antes de armar {mode}."
+    },
+    "in_programming": {
+      "message": "El panel está en programación. Vuelva a intentarlo cuando haya terminado."
     },
     "arm_failed": {
       "message": "El panel no se armó ({mode}). Compruebe si hay zonas abiertas o problemas."
@@ -184,7 +190,13 @@
       "message": "El panel está armado. Desarme el panel para silenciar una alarma."
     },
     "clear_alarm_failed": {
-      "message": "El panel no borró la alarma. Compruebe el código guardado y el panel."
+      "message": "El panel sigue mostrando una alarma, un error de salida o un problema de sensor o de manipulación después de la orden de borrarlo. Compruebe el panel."
+    },
+    "chime_not_now": {
+      "message": "El tono del panel solo se puede cambiar mientras el panel está desarmado y no está en programación ni en una prueba."
+    },
+    "chime_failed": {
+      "message": "El panel no cambió su tono."
     },
     "not_in_exit_delay": {
       "message": "El retraso de salida no está en marcha. Solo se puede reiniciar mientras el panel cuenta atrás después de armar."
@@ -239,7 +251,14 @@
     },
     "code_lockout": {
       "title": "Demasiados códigos de alarma incorrectos",
-      "description": "Se enviaron varios códigos incorrectos al panel de alarma a través de Home Assistant, por lo que los códigos escritos se rechazan durante unos minutos. Si no fue usted, es posible que alguien con acceso a Home Assistant esté adivinando el código: compruebe quién puede usar sus acciones y cambie el código en el panel."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Demasiados códigos de alarma incorrectos",
+            "description": "Se enviaron varios códigos incorrectos al panel de alarma a través de Home Assistant, por lo que los códigos escritos se rechazaron durante un tiempo. Ocurrió en estos momentos (entre paréntesis, el número de códigos incorrectos):\n\n{events}\n\nSi no fue usted, es posible que alguien con acceso a Home Assistant esté adivinando el código: compruebe quién puede usar sus acciones y cambie el código en el panel.\n\nSeleccione Enviar para descartar este aviso. Volverá a aparecer si ocurre de nuevo."
+          }
+        }
+      }
     },
     "low_battery_not_bypassed": {
       "title": "{zone} tiene la batería baja (no derivada)",
@@ -255,7 +274,7 @@
         "step": {
           "confirm": {
             "title": "¿Teclado eliminado?",
-            "description": "Se eliminó la integración, pero el panel sigue mostrando a Home Assistant como un teclado, y ocupa una de sus cuatro plazas de teclado. En el panel ({host}) abra Herramientas, introduzca el Código de Usuario Maestro, seleccione Teclado, busque la entrada cuyo ID termina en {keypad_id} y elimínela. Hágalo ahora que la integración ya no está: si Home Assistant siguiera conectado con la pantalla de Teclado del panel abierta, el panel lo inscribiría de nuevo.\n\nPulse Enviar cuando haya eliminado la entrada en el panel; este aviso desaparece entonces."
+            "description": "Se eliminó la integración, pero el panel sigue mostrando a Home Assistant como un teclado, y ocupa una de sus cuatro plazas de teclado. En el panel ({host}) abra Herramientas, introduzca el Código de Usuario Maestro, seleccione Teclado, busque la entrada {keypad_id} (los dos pares son el final de su ID) y elimínela. Hágalo ahora que la integración ya no está: si Home Assistant siguiera conectado con la pantalla de Teclado del panel abierta, el panel lo inscribiría de nuevo.\n\nPulse Enviar cuando haya eliminado la entrada en el panel; este aviso desaparece entonces."
           }
         }
       }
@@ -271,14 +290,16 @@
           "auto_bypass_low_battery": "Derivar zonas que informan de batería baja",
           "allow_panic_buttons": "Permitir botones de pánico",
           "auto_bypass_perimeter": "Derivar también zonas perimetrales y de entrada",
-          "motion_hold": "Retención de movimiento (segundos)"
+          "motion_hold": "Retención de movimiento (segundos)",
+          "native_night_stay": "Noche arma el modo nocturno del panel"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Si está activado, una zona que desaparece del panel se elimina de Home Assistant junto con su dispositivo.",
           "auto_bypass_low_battery": "Si está activado, un sensor inalámbrico interior (uno que el panel trata como Seguidor interior o Interior con retraso, como un sensor de movimiento dentro de la casa) que informa de batería baja se deriva en cuanto el panel se desarma, y de nuevo después de cada desarme hasta que se cambie la batería. El panel ignora las derivaciones mientras está armado, por lo que un sensor que lo informa en plena noche se deriva en el siguiente desarme. El inconveniente: una zona derivada no se supervisa mientras el panel está armado. Las puertas y ventanas solo se derivan con la opción siguiente; las zonas de incendio, monóxido de carbono, pánico y 24 horas nunca. Necesita el código guardado, por lo que no se ofrece si escribe el código cada vez.",
           "allow_panic_buttons": "Si está activado, se crean tres botones (Incendio, Médico, Policía), cada uno desactivado hasta que usted lo active. Pulsar uno genera una alarma REAL: suenan las sirenas y el panel avisa a la central receptora. Bórrela con el botón Borrar alarmas y manipulación o desarmando. Déjelo desactivado salvo que lo necesite.",
           "auto_bypass_perimeter": "Solo con la opción anterior. De forma predeterminada solo se derivan por batería baja las zonas interiores (Seguidor interior o Interior con retraso, como un sensor de movimiento dentro de la casa). Si esto está activado, también se deriva toda otra zona que pueda derivarse: puertas, ventanas y cualquier sensor con una respuesta perimetral o de entrada, incluidos los sensores de movimiento. Tenga cuidado: un aviso de batería baja es un mensaje de radio que alguien cercano podría falsificar, y una zona derivada así puede ser una entrada sin protección mientras el panel está armado.",
-          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera."
+          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera.",
+          "native_night_stay": "De forma predeterminada, Armar noche arma Stay Instant (en casa sin retardo de entrada), que tienen todos los paneles compatibles. Si está activado, arma el modo nocturno propio del panel (Night Stay): en casa, más los sensores de movimiento interiores que tienen Arm Night = Yes en el panel. Solo para un panel que ofrezca Night Stay, con al menos un sensor de movimiento configurado así. Probado solo en el L7000."
         }
       },
       "init_no_code": {
@@ -287,12 +308,14 @@
         "data": {
           "auto_remove_deleted_zones": "Eliminar las entidades de zonas borradas",
           "allow_panic_buttons": "Permitir botones de pánico",
-          "motion_hold": "Retención de movimiento (segundos)"
+          "motion_hold": "Retención de movimiento (segundos)",
+          "native_night_stay": "Noche arma el modo nocturno del panel"
         },
         "data_description": {
           "auto_remove_deleted_zones": "Si está activado, una zona que desaparece del panel se elimina de Home Assistant junto con su dispositivo.",
           "allow_panic_buttons": "Si está activado, se crean tres botones (Incendio, Médico, Policía), cada uno desactivado hasta que usted lo active. Pulsar uno genera una alarma REAL: suenan las sirenas y el panel avisa a la central receptora. Bórrela con el botón Borrar alarmas y manipulación o desarmando. Déjelo desactivado salvo que lo necesite.",
-          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera."
+          "motion_hold": "Cuánto tiempo permanece activado el sensor de Ocupación de una zona de movimiento después de que el panel informe movimiento por última vez. Un detector de movimiento inalámbrico duerme unos tres minutos tras cada transmisión para ahorrar batería, así que durante la mayor parte de ese tiempo la zona se lee cerrada por mucho movimiento que haya: el off del sensor de Movimiento solo significa que no se transmitió nada, nunca que la habitación esté vacía. El sensor de Ocupación se mantiene activado durante ese intervalo, y la retención se reinicia con cada informe de movimiento. El valor predeterminado es algo más de tres minutos, para que alguien que siga moviéndose no aparezca brevemente como ausente. Póngalo en 0 para desactivar la retención, y el sensor de Ocupación seguirá exactamente a la zona. Los sensores de Ocupación están desactivados hasta que active los que quiera.",
+          "native_night_stay": "De forma predeterminada, Armar noche arma Stay Instant (en casa sin retardo de entrada), que tienen todos los paneles compatibles. Si está activado, arma el modo nocturno propio del panel (Night Stay): en casa, más los sensores de movimiento interiores que tienen Arm Night = Yes en el panel. Solo para un panel que ofrezca Night Stay, con al menos un sensor de movimiento configurado así. Probado solo en el L7000."
         }
       }
     }
@@ -303,7 +326,7 @@
         "name": "Alimentación CA"
       },
       "panel_battery": {
-        "name": "Batería de respaldo baja"
+        "name": "Batería de respaldo"
       },
       "panel_tamper": {
         "name": "Manipulación de la tapa"
@@ -325,6 +348,9 @@
       },
       "zone_tamper": {
         "name": "Manipulación"
+      },
+      "panel_silent_alarm": {
+        "name": "Alarma silenciosa"
       },
       "panel_connected": {
         "name": "Conectado"
@@ -379,6 +405,9 @@
       }
     },
     "switch": {
+      "panel_chime": {
+        "name": "Tono"
+      },
       "zone_bypass": {
         "name": "Derivación"
       }
@@ -436,6 +465,9 @@
       },
       "zone_device_type": {
         "name": "Tipo de dispositivo"
+      },
+      "zone_chime_sound": {
+        "name": "Sonido del tono"
       },
       "zone_user": {
         "name": "Número de usuario"

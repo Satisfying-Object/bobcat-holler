@@ -19,12 +19,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import commands
-from .codec import Push, Response, command_ids, encode_command, parse_payload
+from .codec import Push, Rejected, Response, command_ids, encode_command, parse_payload
 from .commands import Command
 from .const import SESSION_PORT
 from .crypto import aes_cbc_encrypt, pkcs7_pad
 from .discovery import Bind
-from .errors import CommandTimeout, FramingError, ProtocolError, SessionError
+from .errors import CommandTimeout, FramingError, ProtocolError, QueryRejected, SessionError
 from .framing import FrameParser, TxIvRatchet, build_frame, decode_panel_frame
 
 _LOGGER = logging.getLogger(__name__)
@@ -206,7 +206,8 @@ class Session:
 
         Replies are matched on the ``(sid, cid)`` pair the command carries, or -- for
         commands that carry none -- the next bare ack (``='A``).  Raises
-        :class:`CommandTimeout` if nothing arrives in time.
+        :class:`CommandTimeout` if nothing arrives in time, and :class:`QueryRejected` at once if the
+        panel refuses the query (``='A:0,"E@P"``, a reply over ~1 KB).
         """
         text = command.text if isinstance(command, Command) else command
         loop = asyncio.get_running_loop()
@@ -305,6 +306,8 @@ class Session:
         if isinstance(message, Push):
             _LOGGER.debug("push %s%s=%r", message.partition, message.kind, message.value)
             self._call(self._on_push, message)
+        elif isinstance(message, Rejected):
+            self._dispatch_rejected(message)
         elif isinstance(message, Response):
             ids = None if message.sid is None else (message.sid, message.cid)
             now = asyncio.get_running_loop().time()
@@ -329,6 +332,37 @@ class Session:
             self._call(self._on_unsolicited, message)
         else:
             _LOGGER.debug("unrecognised panel message: %r", message)
+
+    def _dispatch_rejected(self, message: Rejected) -> None:
+        """Fail the request a ``='A:0,"E@P"`` refusal belongs to.
+
+        The refusal carries no sid/cid, so it is matched by *order*: it answers the OLDEST
+        outstanding entry of the queue.  That is the same in-order assumption the barrier logic
+        already makes (the panel answers in the order it was asked), and a refusal is only ever
+        seen for a query sent on its own.  If the oldest entry is a ghost (an abandoned request) the
+        refusal is its late reply: the ghost is consumed and no live request fails because of it.
+        A barrier at the head is consumed like an answered barrier.  Entries whose future is
+        already done (a caller that just gave up) are skipped, and expired ghosts are dropped.
+        """
+        now = asyncio.get_running_loop().time()
+        for pending in list(self._pending):
+            if pending.ghost_until is not None and pending.ghost_until < now:
+                self._pending.remove(pending)  # nothing came in time: forget it
+                continue
+            if pending.barrier_for:
+                self._pending.remove(pending)
+                self._release_ghosts(pending.barrier_for)
+                return
+            if pending.ghost_seq:  # the late refusal of an abandoned request
+                self._pending.remove(pending)
+                _LOGGER.debug("late refusal absorbed")
+                return
+            if pending.future.done():
+                continue
+            pending.future.set_exception(QueryRejected(message.code, message.position))
+            pending.future.exception()  # mark retrieved; the waiter re-raises it
+            return
+        _LOGGER.debug("unmatched refusal A:0,%s@%s", message.code, message.position)
 
     @staticmethod
     def _call(callback: Callable[..., None] | None, arg: object) -> None:

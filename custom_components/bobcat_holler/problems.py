@@ -86,8 +86,14 @@ def _panel_statuses(fields: tuple[object, ...]) -> Iterator[str]:
             yield status[1:]
 
 
+def has_panel_records(fields: tuple[object, ...]) -> bool:
+    """Whether any of the fields is a special record of the panel itself (status starting ``0``)."""
+    return any(True for _ in _panel_statuses(fields))
+
+
 def parse_problem_records(fields: tuple[object, ...]) -> PanelProblems:
-    """Combine the special records read by :func:`commands.panel_problem_records`."""
+    """Combine the special records read by :func:`commands.panel_problem_records` (indexes 92-99,
+    L5100) and :func:`commands.panel_problem_records_high` (indexes 134-146, L7000)."""
     letters = "".join(status.partition("`")[2] for status in _panel_statuses(fields))
     return PanelProblems(**{name: letter in letters for letter, name in _TROUBLES.items()})
 

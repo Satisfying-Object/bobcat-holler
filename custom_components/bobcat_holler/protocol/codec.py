@@ -6,6 +6,8 @@ Panel -> client payload::   ' ' <part> [';' <part> ...]      (leading space is p
 A *part* is one of:
 
 * a response   ``='A``  or  ``='A,<sid>,<cid>,<field>,<field>...``
+* a rejection  ``='A:0,"<E>@<P>"``  (the panel refuses a query whose reply would be over ~1 KB; it
+  carries no sid/cid)
 * a push       ``<partition>P=s,"<value>"``  /  ``<partition>S=s,"<value>"``
 
 Fields are comma separated; a field in double quotes may itself contain commas,
@@ -20,6 +22,7 @@ from dataclasses import dataclass, field
 from .errors import FramingError
 
 _PUSH_RE = re.compile(r'^(\d)([A-Za-z])=s,"(.*)"$', re.DOTALL)
+_REJECT_RE = re.compile(r'^=\'A:0,"(\d+)@(\d+)"$')
 _SIDCID_RE = re.compile(r"#(\d+)#(\d+)")
 _INT_RE = re.compile(r"^-?\d+$")
 
@@ -52,6 +55,18 @@ class Response:
 
 
 @dataclass(frozen=True)
+class Rejected:
+    """``='A:0,"<E>@<P>"``: the panel refused a query (its reply would have been over ~1 KB).
+
+    There is no sid/cid, so the reply cannot be matched to a request by id.  ``code`` is E and
+    ``position`` is P, kept as the digit strings the panel sent.
+    """
+
+    code: str
+    position: str
+
+
+@dataclass(frozen=True)
 class Push:
     """An unsolicited state push, e.g. ``0P=s,"1DR."`` -> kind ``P``, value ``1DR.``."""
 
@@ -67,7 +82,7 @@ class Unknown:
     raw: str
 
 
-Message = Response | Push | Unknown
+Message = Response | Rejected | Push | Unknown
 
 
 def split_top_level(text: str, sep: str) -> list[str]:
@@ -98,6 +113,9 @@ def _parse_field(token: str) -> Field:
 def _parse_part(part: str) -> Message:
     if part == "='A":
         return Response(None, None)
+    m = _REJECT_RE.match(part)
+    if m:
+        return Rejected(m.group(1), m.group(2))
     if part.startswith("='A,"):
         tokens = [_parse_field(t) for t in split_top_level(part[4:], ",")]
         if len(tokens) >= 2 and isinstance(tokens[0], int) and isinstance(tokens[1], int):

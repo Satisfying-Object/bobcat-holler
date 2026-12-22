@@ -215,6 +215,7 @@ class ZoneField:
 
     key: str  # the unique-id suffix and the translation-key stem
     value: Callable[[ZoneInfo], int | str | None]
+    enabled_by_default: bool = True
 
 
 #: The user a key fob is assigned to (``l``: 2 is the Master user, a number for the others).  Only
@@ -227,11 +228,13 @@ ZONE_FIELDS: tuple[ZoneField, ...] = (
     ZoneField("response", lambda i: i.response_name),  # how the panel treats the zone
     # The panel's name for the device type (Door, Motion Sensor ...), from the zone's name.
     ZoneField("device_type", lambda i: i.device_type_name),
+    # Next to the Chime yes/no sensor: which of the panel's sounds it is.
+    ZoneField("chime_sound", lambda i: i.chime_sound_name, enabled_by_default=False),
 )
 
 
 class BobcatHollerZoneField(ZoneEntity, SensorEntity):
-    """A zone's number, loop, response type or device type (diagnostic, follows rescans)."""
+    """A zone's number, loop, response type, device type or chime sound (diagnostic, follows rescans)."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _platform_domain = "sensor"
@@ -256,6 +259,7 @@ class BobcatHollerZoneField(ZoneEntity, SensorEntity):
             translation_key=f"zone_{field.key}",
         )
         self._field = field
+        self._attr_entity_registry_enabled_default = field.enabled_by_default
 
     @property
     def native_value(self) -> int | str | None:
