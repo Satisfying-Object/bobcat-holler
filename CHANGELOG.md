@@ -2,6 +2,15 @@
 
 All notable changes to Bobcat Holler are listed here, newest first. The version number is the one in the integration's `manifest.json`.
 
+## 0.2.1
+
+This release only updates the README. The integration itself works exactly as in 0.2.0.
+
+**README**
+
+- The table of compatible panels is easier to read: one fact per column, with the explanations below it.
+- The note near the top now says that two panels were tested.
+
 ## 0.2.0
 
 The L7000 is now tested as well, next to the L5100, and most of the changes below come from those tests.
