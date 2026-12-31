@@ -9,8 +9,6 @@
 
 [![Release](https://img.shields.io/github/v/release/Satisfying-Object/bobcat-holler?style=for-the-badge&color=blue)](https://github.com/Satisfying-Object/bobcat-holler/releases) [![License](https://img.shields.io/github/license/Satisfying-Object/bobcat-holler?style=for-the-badge&color=green)](https://github.com/Satisfying-Object/bobcat-holler/blob/main/LICENSE)
 
-[<img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=satisfyingobject&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" height="50">](https://www.buymeacoffee.com/satisfyingobject)
-
 A local, cloud-free Home Assistant integration for a compatible security panel. It registers Home Assistant with the panel as an auxiliary keypad, keeps a live encrypted connection to it, and exposes the alarm panel, its zones, and the panel's own status and settings.
 
 This is an independent project. It is not affiliated with, endorsed by, or supported by the manufacturer of any panel it works with.
@@ -25,6 +23,8 @@ This is an independent project. It is not affiliated with, endorsed by, or suppo
 > - **An Away arming can end up as Stay.** The panel's *Auto Stay Arming* option (usually on) changes Away to Stay when nobody opens an exit door during the exit delay, and then the interior sensors are **not** armed. Home Assistant cannot prevent it; it shows `armed_home`, raises a repair notice and sets `auto_stay_converted`. See [Auto Stay](#auto-stay-caveat-an-away-arming-can-become-stay).
 >
 > - **It was developed and tested on two panels, an L5100 and an L7000, each with one firmware version.** Other models may behave differently; please open an issue with your findings. See [Compatible panels](#compatible-panels).
+
+[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="50">](https://www.buymeacoffee.com/satisfyingobject)
 
 ## Contents
 
