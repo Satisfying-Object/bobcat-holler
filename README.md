@@ -9,6 +9,8 @@
 
 [![Release](https://img.shields.io/github/v/release/Satisfying-Object/bobcat-holler?style=for-the-badge&color=blue)](https://github.com/Satisfying-Object/bobcat-holler/releases) [![License](https://img.shields.io/github/license/Satisfying-Object/bobcat-holler?style=for-the-badge&color=green)](https://github.com/Satisfying-Object/bobcat-holler/blob/main/LICENSE)
 
+[<img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=satisfyingobject&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" height="50">](https://www.buymeacoffee.com/satisfyingobject)
+
 A local, cloud-free Home Assistant integration for a compatible security panel. It registers Home Assistant with the panel as an auxiliary keypad, keeps a live encrypted connection to it, and exposes the alarm panel, its zones, and the panel's own status and settings.
 
 This is an independent project. It is not affiliated with, endorsed by, or supported by the manufacturer of any panel it works with.
@@ -96,7 +98,7 @@ Two other things mattered to me. I don't like seeing working equipment thrown aw
 
 - **It is not a home automation controller.** With a Z-Wave module installed, the compatible panels can also control Z-Wave devices such as switches, thermostats and locks, and run their own scheduled events, rules and scenes. This integration does none of that. It covers the alarm functions only, and it does not show, control or read the panel's Z-Wave devices. Home Assistant is the better place for your Z-Wave devices and home automation, with far more devices, features and flexibility than the panel offers.
 
-- **It is independent.** This project is not affiliated with, endorsed by or supported by the manufacturer.
+- **It is independent.** This project is not affiliated with, endorsed by or supported by the alarm panel manufacturer.
 
 ## What you get
 
